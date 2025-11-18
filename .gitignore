@@ -1,0 +1,13 @@
+.vscode/
+
+frontend/*env
+frontend/node_modules/
+frontend/.DS_Store
+frontend/.vscode/
+frontend/.next/
+
+backend/*env
+backend/node_modules/
+backend/.DS_Store
+backend/.vscode/
+
