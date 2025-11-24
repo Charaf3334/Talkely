@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono, Fruktur, DM_Serif_Text} from "next/font/google"
 import "./globals.css"
 import Navbar from "./Navbar"
+import Background from "./Background"
 
 const fruktur = Fruktur({
   weight: "400",
@@ -36,9 +37,16 @@ export default function RootLayout({
 }: Readonly<{children: React.ReactNode}>){
   return (
     <html lang="en">
-      <body className={`${dmSerif.className} bg-[#F1F3E0]`}>
+      <body className={`${dmSerif.className}`}>
+        <div className="relative w-full h-full min-h-screen">
+        <div className="absolute inset-0 -z-10">
+          <Background />
+        </div>
         <Navbar />
-        {children}
+        <main>
+          {children}
+        </main>
+         </div>
       </body>
     </html>
   )

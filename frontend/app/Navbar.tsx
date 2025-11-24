@@ -4,16 +4,18 @@ import { useState } from 'react'
 import { BiMenu, BiX, BiLogIn, BiGroup } from 'react-icons/bi'
 import Link from 'next/link'
 
+// from-orange-500 to-pink-400
+
 const Navbar = () => {
     const [isOpen, setIsOpen] = useState(false)
   return (
-    <div className='flex justify-around border border-[#7ca982]'>
-        <Link href={'/'} className='font-bold text-2xl md:text-4xl text-[#7ca982] cursor-pointer hover:text-[#7ca982]/80 transition-colors duration-300 p-4'>
+    <div className='flex justify-around'>
+        <Link href={'/'} className='font-bold text-2xl md:text-4xl bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in-out cursor-pointer p-4'>
             Talkely
         </Link>
         <div className='md:hidden text-[#7ca982] p-4 mt-1 flex gap-2'>
             <div onClick={() => setIsOpen(!isOpen)}>
-                {!isOpen ? <BiMenu size={30}/> : <BiX size={30}/>}
+                {!isOpen ? <BiMenu size={30} className='text-orange-500'/> : <BiX size={30} className='text-orange-500'/>}
             </div>
         </div>
         {isOpen && (
@@ -29,8 +31,8 @@ const Navbar = () => {
             </div>
         )}
         <div className='hidden md:p-4 md:mt-2 md:flex md:text-xl md:gap-x-3'>
-            <Link href={'/signup'} className='border px-6 rounded-xl border-[#7ca982] text-[#7ca982] hover:bg-[#7ca982] hover:text-[#f1f7ed] transition-colors duration-200 ease-in cursor-pointer'>Sign up</Link>
-            <Link href={'/login'} className='border px-6 rounded-xl bg-[#7ca982] text-[#f1f7ed] cursor-pointer hover:bg-[#7ca982]/80 transition-colors duration-200 ease-in'>Log in</Link>
+            <Link href={'/signup'} className='border px-6 rounded-xl bg-linear-to-r from-orange-500 to-pink-400 text-white font-medium cursor-pointer hover:opacity-90 transition-opacity duration-300'>Sign up</Link>
+            <Link href={'/login'} className='border px-6 rounded-xl border-gray-400 text-gray-400 bg-linear-to-t from-gray-400/20 to-transparent cursor-pointer hover:from-gray-400/30 transition-colors duration-300'>Log in</Link>
         </div>
     </div>
   )

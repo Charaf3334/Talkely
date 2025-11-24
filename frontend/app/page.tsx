@@ -4,8 +4,8 @@
 
 const page = () => {
   return (
-    <div className='flex justify-center mt-20'>
-      <h1 className="text-xl md:text-6xl text-center"><span className="font-bold text-[#7ca982]">Connect</span> with your friends. <br/> anytime, anywhere.</h1>
+    <div>
+      
     </div>
   )
 }
