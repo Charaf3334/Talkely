@@ -18,7 +18,7 @@ const page = () => {
       <motion.div className="flex gap-5 mt-5"
         initial={{opacity: 0, y: 20}} whileInView={{opacity: 1, y: 0}} transition={{duration: 0.7, ease: "easeOut"}} viewport={{once: true}}>
         <div className="flex text-[#f1f7ed] border border-gray-400 bg-linear-to-t from-gray-400/20 to-transparent hover:from-gray-400/30 
-          transition-colors duration-300 rounded-2xl px-5 py-2 items-center gap-3">
+          transition-colors duration-300 rounded-2xl px-5 py-2 items-center gap-3 cursor-pointer">
           <Link href={'/about'} className="text-md md:text-2xl">Why Talkely?</Link>
           <BiHappy size={22}/>
         </div>
