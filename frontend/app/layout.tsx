@@ -38,7 +38,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${dmSerif.className}`}>
-        <div className="relative w-full h-full min-h-screen">
+        <div className="relative w-full h-full min-h-svh">
         <div className="absolute inset-0 -z-10">
           <Background />
         </div>

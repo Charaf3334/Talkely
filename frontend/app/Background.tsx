@@ -1,15 +1,15 @@
 'use client'
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react'
 
 const Background = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = canvasRef.current
     if (!canvas) 
       return
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d')
     if (!ctx) 
       return
     let nodes: { x: number; y: number; vx: number; vy: number; radius: number; pulsePhase: number }[] = []
@@ -29,8 +29,8 @@ const Background = () => {
       }
     }
     const setCanvasSize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      canvas.width = window.innerWidth
+      canvas.height = window.innerHeight
       initNodes()
     }
     setCanvasSize()
@@ -86,13 +86,13 @@ const Background = () => {
     }
     animate()
     return () => {
-      window.removeEventListener('resize', setCanvasSize);
-      cancelAnimationFrame(animationFrameId);
+      window.removeEventListener('resize', setCanvasSize)
+      cancelAnimationFrame(animationFrameId)
     }
   }, [])
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-[#0a0e27]">
+    <div className="relative w-full min-h-svh overflow-hidden bg-[#0a0e27]">
       <canvas
         ref={canvasRef}
         className="absolute inset-0"/>

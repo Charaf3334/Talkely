@@ -7,8 +7,8 @@ import { AnimatePresence, motion } from "framer-motion"
 import { usePathname } from 'next/navigation'
 
 const Navbar = () => {
-    const [isOpen, setIsOpen] = useState(false)
-    const pathname = usePathname()
+  const [isOpen, setIsOpen] = useState(false)
+  const pathname = usePathname()
   return (
     <div className='flex justify-between items-center'>
         <Link href={'/'} className='font-bold text-2xl md:text-4xl bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 
