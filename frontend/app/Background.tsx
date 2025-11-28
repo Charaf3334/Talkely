@@ -92,7 +92,7 @@ const Background = () => {
   }, [])
 
   return (
-    <div className="relative w-full min-h-svh overflow-hidden bg-[#0a0e27]">
+    <div className="fixed inset-0 w-full h-full overflow-hidden bg-[#0a0e27]">
       <canvas
         ref={canvasRef}
         className="absolute inset-0"/>

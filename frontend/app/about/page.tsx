@@ -1,9 +1,58 @@
-import React from 'react'
+'use client'
 
-const page = () => {
+import Link from 'next/link'
+import { motion } from "motion/react"
+
+const Page = () => {
   return (
-    <div>about page</div>
+    <motion.div className="flex flex-col items-center justify-center text-center"
+      initial={{opacity: 0, y: 20}} whileInView={{opacity: 1, y: 0}} transition={{duration: 0.3, ease: "easeOut"}}>
+      <article className="w-full flex flex-col items-center gap-6 mt-10 mb-10">
+        <div className='flex flex-col gap-4'>
+          <h1 className="text-gray-300 text-4xl">About Talkely:</h1>
+          <div className="backdrop-blur-xl bg-white/5 w-[900px] h-auto rounded-xl p-4 overflow-hidden">
+            <p className="text-[#f1f7ed] leading-8 wrap-break-word text-left text-xl">
+              • As part of my learning journey at school, we had an assignment about creating our own 
+              {' '}<Link href={'https://github.com/Charaf3334/cpp-webserver'} target="_blank" className='bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>HTTP Webserver</Link> {' '}
+              using pure C++98, which was my first experience with sockets and understanding how network communication works.
+              That experience sparked my curiosity about real-time communication, and I wanted to take it further by building a chat application.
+              <br/> Through experimenting with sockets and protocols, I began to understand how messages are sent and received between clients and servers.
+              Since then, I have been fascinated by creating tools that connect people in real-time.
+            </p>
+          </div>
+        </div>
+        <div className='flex flex-col gap-4'>
+          <h1 className='text-gray-300 text-4xl'>Why I Built a Chat App:</h1>
+          <div className='backdrop-blur-xl bg-white/5 w-[900px] h-auto rounded-xl p-4 overflow-hidden'>
+            <p className="text-[#f1f7ed] leading-8 wrap-break-word text-left text-xl">
+              • After the webserver project, I wanted to create something interactive, something that would let people communicate in real-time.
+              The idea of building a chat app naturally followed.
+              <br/> I imagined a platform where messages could flow seamlessly between users, and I realized this would be a perfect opportunity to dive deeper into networking, client-server architecture, and practical problem-solving.
+            </p>
+          </div>
+        </div>
+        <div className='flex flex-col gap-4'>
+          <h1 className='text-gray-300 text-4xl'>Technical Challenges:</h1>
+          <div className='backdrop-blur-xl bg-white/5 w-[900px] h-auto rounded-xl p-4 overflow-hidden'>
+            <p className="text-[#f1f7ed] leading-8 wrap-break-word text-left text-xl">
+             • Building a chat app was not easy. Handling multiple connections, ensuring messages were delivered reliably, and managing the flow of data between clients and server were all new experiences.
+             <br/> I learned how to design a protocol that could handle different scenarios, debus issues that weren&apos;t immediately obvious, and think critically about efficiency and stability in networked applications.
+            </p>
+          </div>
+        </div>
+        <div className='flex flex-col gap-4'>
+          <h1 className='text-gray-300 text-4xl'>Lessons Learned:</h1>
+          <div className='backdrop-blur-xl bg-white/5 w-[900px] h-auto rounded-xl p-4 overflow-hidden'>
+            <p className="text-[#f1f7ed] leading-8 wrap-break-word text-left text-xl">
+             • This journey taught me much more than coding. I learned to tackle complex problems by breaking them into manageable pieces and iterating until I found a solution that worked.
+             <br/> I gained a deeper understanding of networking and system design, and realized the importance of thinking critically about how systems communicate.
+             <br/> Most importantly, I discovered that pushing myself beyond my comfort zone is the fastest and most rewarding way to grow as a programmer :)
+            </p>
+          </div>
+        </div>
+      </article>
+    </motion.div>
   )
 }
 
-export default page
+export default Page
