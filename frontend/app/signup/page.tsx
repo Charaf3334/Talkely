@@ -62,7 +62,7 @@ const Page = () => {
 
   return (
     <motion.div className='flex flex-col justify-center items-center px-4 py-8 mt-10'
-      initial={{opacity: 0, y: 20}} whileInView={{opacity: 1, y: 0}} transition={{duration: 0.3, ease: "easeOut"}}>
+      initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.3, ease: "easeOut"}}>
       <div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
         <div className='text-center mb-6'>
           <h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Create Your Account</h1>

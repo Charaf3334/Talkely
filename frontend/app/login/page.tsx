@@ -19,7 +19,7 @@ const Page = () => {
 
   return (
     <motion.div className='flex flex-col justify-center items-center px-4 py-8 mt-10'
-      initial={{opacity: 0, y: 20}} whileInView={{opacity: 1, y: 0}} transition={{duration: 0.3, ease: "easeOut"}}>
+      initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.3, ease: "easeOut"}}>
       <div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
         <div className='text-center mb-6'>
           <h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Welcome Back!</h1>
@@ -33,7 +33,7 @@ const Page = () => {
               onBlur={() => setEmailFocused(false)}
               placeholder='Email address'
               className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
-            <BiLogoGmail size={20} className={`mx-3 transition-colors duration-300 ${emailFocused ? 'text-orange-500' : ''}`}/>
+            <BiLogoGmail size={20} className={`mx-3 transition-colors duration-300 text-gray-500 ${emailFocused ? 'text-orange-500' : ''}`}/>
           </div>
           <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
             <input 
@@ -43,8 +43,8 @@ const Page = () => {
               placeholder="Password"
               className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
             <div className="cursor-pointer mx-3" onClick={handleClick}>
-              {typee === 'password' ? <BiShow size={20} className={`transition-colors duration-300 ${passFocused ? 'text-orange-500' : ''}`}/> : 
-                <BiHide size={20} className={`transition-colors duration-300 ${passFocused ? 'text-orange-500' : ''}`}/>}
+              {typee === 'password' ? <BiShow size={20} className={`transition-colors duration-300 text-gray-500 ${passFocused ? 'text-orange-500' : ''}`}/> : 
+                <BiHide size={20} className={`transition-colors duration-300 text-gray-500 ${passFocused ? 'text-orange-500' : ''}`}/>}
             </div>
           </div>
           <span>

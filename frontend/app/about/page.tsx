@@ -6,7 +6,7 @@ import { motion } from "motion/react"
 const Page = () => {
   return (
     <motion.div className="flex flex-col items-center justify-center text-center"
-      initial={{opacity: 0, y: 20}} whileInView={{opacity: 1, y: 0}} transition={{duration: 0.3, ease: "easeOut"}}>
+      initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.3, ease: "easeOut"}}>
       <article className="w-full flex flex-col items-center gap-6 mt-10 mb-10">
         <div className='flex flex-col gap-4'>
           <h1 className="text-gray-300 text-4xl">About Talkely:</h1>
