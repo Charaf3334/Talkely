@@ -53,7 +53,7 @@ const Page = () => {
   }
 
   return (
-    <div className='flex items-center justify-center min-h-screen pt-16 md:pt-0 text-[#f1f7ed]'>
+    <div className='flex items-center justify-center min-h-screen px-4 py-8 pt-16 md:pt-0 text-[#f1f7ed]'>
       {steps === 1 && (
         <div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
           <div className='flex flex-col items-center justify-center gap-5'>
