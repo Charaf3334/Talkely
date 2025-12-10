@@ -70,7 +70,7 @@ const Page = () => {
                 placeholder='Your email' 
                 onFocus={() => setEmailFocused(true)}
                 onBlur={() => setEmailFocused(false)}
-                className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${emailFocused ? 'border-orange-500' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
+                className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
               <BiLogoGmail size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${emailFocused ? 'text-orange-500' : 'text-gray-400'}`} />
             </div>
             <button onClick={() => setSteps(2)} className='w-full cursor-pointer mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
@@ -92,7 +92,7 @@ const Page = () => {
             <div className='flex gap-2'>
               {otp.map((value, i) => (
                 <input key={i} maxLength={1} ref={refs[i]} value={value} onChange={(e) => handleChange(e, i)} onKeyDown={(e) => handleKey(e, i)} onFocus={() => handleFocus(i)} onBlur={handleBlur} 
-                  className={`w-14 h-14 text-center text-2xl border rounded-2xl outline-none ${focusedIndex === i ? 'border-orange-500' : ''} transition-colors duration-300`}/>
+                  className={`w-14 h-14 text-center text-2xl border rounded-2xl outline-none ${focusedIndex === i ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} transition-colors duration-300`}/>
               ))}
             </div>
             <p className='text-sm text-gray-400'>Didn&apos;t receive the email?<span className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
@@ -118,7 +118,7 @@ const Page = () => {
                 placeholder='Password'
                 onFocus={() => setPasswordFocused(true)}
                 onBlur={() => setPasswordFocused(false)}
-                className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${passwordFocused ? 'border-orange-500' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
+                className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${passwordFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
               <div onClick={handlePasswordType} className='cursor-pointer'>
                 {passwordType === "password" ? <BiShow size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${passwordFocused ? 'text-orange-500' : 'text-gray-400'}`} /> : <BiHide size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${passwordFocused ? 'text-orange-500' : 'text-gray-400'}`} />}
               </div>
@@ -129,7 +129,7 @@ const Page = () => {
                 placeholder='Confirm password'
                 onFocus={() => setConfirmPasswordFocused(true)}
                 onBlur={() => setConfirmPasswordFocused(false)}
-                className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${confirmPasswordFocused ? 'border-orange-500' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
+                className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${confirmPasswordFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
               <div onClick={handleConfirmPasswordType} className='cursor-pointer'>
                 {confirmPasswordType === "password" ? <BiShow size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${confirmPasswordFocused ? 'text-orange-500' : 'text-gray-400'}`} /> : <BiHide size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${confirmPasswordFocused ? 'text-orange-500' : 'text-gray-400'}`} />}
               </div>
