@@ -18,7 +18,7 @@ const Page = () => {
   }
 
   return (
-    <motion.div className='flex flex-col justify-center items-center px-4 py-8 mt-10'
+    <motion.div className='flex flex-col justify-center items-center px-4 py-8 min-h-screen pt-16 md:pt-0'
       initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.3, ease: "easeOut"}}>
       <div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
         <div className='text-center mb-6'>
