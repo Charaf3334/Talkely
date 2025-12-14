@@ -1,14 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import {  useEffect, useState } from 'react'
 import { BiMenu, BiX, BiLogIn, BiGroup } from 'react-icons/bi'
 import Link from 'next/link'
 import { AnimatePresence, motion } from "framer-motion"
 import { usePathname } from 'next/navigation'
+import Image from 'next/image'
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false)
   const pathname = usePathname()
+  const [isLogged, setIsLogged] = useState(false)
+
+  useEffect(() => {
+    setIsLogged(pathname === "/chat")
+  }, [pathname])
+
   return (
     <div className='fixed top-0 left-0 right-0 flex justify-between items-center h-16 backdrop-blur-md z-50 border-b border-white/5'>
         <Link href={'/'} className='font-bold text-2xl md:text-4xl bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 
@@ -35,12 +42,19 @@ const Navbar = () => {
                 </motion.div>
             )}
         </AnimatePresence>
-        <div className={`${pathname !== '/' && pathname !== '/about' ? 'hidden' : 'hidden md:p-4 md:mt-2 md:flex md:text-xl md:gap-x-3 mr-10 md:mr-30'}`}>
-            <Link href={'/signup'} className='px-6 rounded-xl bg-linear-to-r from-orange-500 to-pink-400 text-[#f1f7ed] font-medium cursor-pointer 
-                hover:opacity-90 transition-opacity duration-300'>Sign up</Link>
-            <Link href={'/login'} className='border px-6 rounded-xl border-gray-400 text-gray-400 bg-linear-to-t from-gray-400/20 to-transparent 
-                cursor-pointer hover:from-gray-400/30 transition-colors duration-300'>Log in</Link>
-        </div>
+        {!isLogged && (
+            <div className={`${pathname !== '/' && pathname !== '/about' ? 'hidden' : 'hidden md:p-4 md:mt-2 md:flex md:text-xl md:gap-x-3 mr-10 md:mr-30'}`}>
+                <Link href={'/signup'} className='px-6 rounded-xl bg-linear-to-r from-orange-500 to-pink-400 text-[#f1f7ed] font-medium cursor-pointer 
+                    hover:opacity-90 transition-opacity duration-300'>Sign up</Link>
+                <Link href={'/login'} className='border px-6 rounded-xl border-gray-400 text-gray-400 bg-linear-to-t from-gray-400/20 to-transparent 
+                    cursor-pointer hover:from-gray-400/30 transition-colors duration-300'>Log in</Link>
+            </div>
+        )}
+        {isLogged && (
+            <div className='hidden md:p-4 md:mt-2 md:flex md:text-xl md:gap-x-3 mr-10 md:mr-30'>
+                <Image src="/avatar.jpeg" alt="avatar" width={40} height={40} className='rounded-full mb-2' />
+            </div>
+        )}
     </div>
   )
 }
