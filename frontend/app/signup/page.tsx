@@ -6,11 +6,20 @@ import Link from 'next/link'
 import { motion } from "motion/react"
 
 const Page = () => {
-  const [nameFocused, setNameFocused] = useState(false)
-  const [emailFocused, setEmailFocused] = useState(false)
-  const [passFocused, setPassFocused] = useState(false)
-  const [typee, setType] = useState('password')
-  const [passwordStrength, setPasswordStrength] = useState(0)
+  const [nameFocused, setNameFocused] = useState<boolean>(false)
+  const [emailFocused, setEmailFocused] = useState<boolean>(false)
+  const [passFocused, setPassFocused] = useState<boolean>(false)
+  const [typee, setType] = useState<string>('password')
+  const [passwordStrength, setPasswordStrength] = useState<number>(0)
+  let [username, setUsername] = useState<string>("")
+  let [email, setEmail] = useState<string>("")
+  let [password, setPassword] = useState<string>("")
+  const [usernameError, setUsernameError] = useState<boolean>(false)
+  const [usernameErrorMsg, setUsernameErrorMsg] = useState<string>("")
+  const [emailError, setEmailError] = useState<boolean>(false)
+  const [emailErrorMsg, setemailErrorMsg] = useState<string>("")
+  const [passwordError, setPasswordError] = useState<boolean>(false)
+  const [passwordErrorMsg, setpasswordErrorMsg] = useState<string>("")
 
   const handleClick = () => {
     if (typee === 'password')
@@ -20,6 +29,7 @@ const Page = () => {
   }
 
   const checkPasswordStrength = (password: string) => {
+    setPassword(password)
     let strength = 0
     if (password.length >= 8) 
       strength++
@@ -57,7 +67,72 @@ const Page = () => {
   }
 
   const handleSubmit = () => {
-    console.log('Form submitted')
+    username = username.trim()
+    email = email.trim()
+    password = password.trim()
+    if (username === '' || email === '' || password === '')
+    {
+      if (username === '')
+      {
+        setUsernameError(true)
+        setUsernameErrorMsg("Please enter your username")
+      }
+      else
+      {
+        setUsernameError(false)
+        setUsernameErrorMsg("")
+      }
+      if (email === '')
+      {
+        setEmailError(true)
+        setemailErrorMsg("Please enter your email address")
+      }
+      else
+      {
+        setEmailError(false)
+        setemailErrorMsg("")
+        if (!/^\S+@\S+\.\S+$/.test(email))
+        {
+          setEmailError(true)
+          setemailErrorMsg("Please enter a valid email address")
+        }
+      }
+      if (password === '')
+      {
+        setPasswordError(true)
+        setpasswordErrorMsg("Please enter your password")
+      }
+      else
+      {
+        setPasswordError(false)
+        setpasswordErrorMsg("")
+        if (passwordStrength !== 4)
+        {
+          setPasswordError(true)
+          setpasswordErrorMsg("Please enter a strong password before continuing")
+        }
+      }
+    }
+    else
+    {
+      setUsernameError(false)
+      setUsernameErrorMsg("")
+      setEmailError(false)
+      setemailErrorMsg("")
+      setPasswordError(false)
+      setpasswordErrorMsg("")
+      if (!/^\S+@\S+\.\S+$/.test(email))
+      {
+        setEmailError(true)
+        setemailErrorMsg("Please enter a valid email address")
+      }
+      if (passwordStrength !== 4)
+      {
+        setPasswordError(true)
+        setpasswordErrorMsg("Please enter a strong password before continuing")
+      }
+      // here to handle submitting the sign up form
+    }
   }
 
   return (
@@ -69,29 +144,40 @@ const Page = () => {
           <p className='text-gray-400 text-sm'>Join Talkely and start connecting</p>
         </div>
         <div className="flex flex-col gap-4">
-          <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${nameFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-            <input 
-              type="text" 
-              placeholder='Username'
-              onFocus={() => setNameFocused(true)}
-              onBlur={() => setNameFocused(false)}
-              className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
-            <BiSolidUser size={20} className={`mx-3 transition-colors duration-300 ${nameFocused ? 'text-orange-500' : 'text-gray-500'}`}/>
+          <div>
+            <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${nameFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+              <input 
+                type="text" 
+                placeholder='Username'
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                onFocus={() => setNameFocused(true)}
+                onBlur={() => setNameFocused(false)}
+                className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
+              <BiSolidUser size={20} className={`mx-3 transition-colors duration-300 ${nameFocused ? 'text-orange-500' : 'text-gray-500'}`}/>
+            </div>
+            {usernameError && <p className="text-sm text-[#ff3333] font-bold">* {usernameErrorMsg}</p>}
           </div>
+          <div>
           <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
             <input 
               type="email" 
               placeholder="Email address" 
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               onFocus={() => setEmailFocused(true)}
               onBlur={() => setEmailFocused(false)}
               className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
             <BiLogoGmail size={20} className={`mx-3 transition-colors duration-300 ${emailFocused ? 'text-orange-500' : 'text-gray-500'}`} />
+          </div>
+          {emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
           </div>
           <div>
             <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
               <input 
                 type={typee} 
                 placeholder="Password"
+                value={password}
                 onFocus={() => setPassFocused(true)}
                 onBlur={() => setPassFocused(false)}
                 onChange={(e) => checkPasswordStrength(e.target.value)}
@@ -103,6 +189,7 @@ const Page = () => {
                 }
               </div>
             </div>
+            {passwordError && <p className="text-sm text-[#ff3333] font-bold">* {passwordErrorMsg}</p>}
             {passwordStrength > 0 && (
               <div className='mt-2'>
                 <div className='flex gap-1 mb-1'>

@@ -6,15 +6,67 @@ import Link from 'next/link'
 import { motion } from "motion/react"
 
 const Page = () => {
-  const [emailFocused, setEmailFocused] = useState(false)
-  const [passFocused, setPassFocused] = useState(false)
-  const [typee, setType] = useState('password')
+  const [emailFocused, setEmailFocused] = useState<boolean>(false)
+  const [passFocused, setPassFocused] = useState<boolean>(false)
+  const [typee, setType] = useState<string>('password')
+  let [email, setEmail] = useState<string>("")
+  const [emailError, setemailError] = useState<boolean>(false)
+  const [emailErrorMsg, setemailErrorMsg] = useState<string>("")
+  let [password, setPassword] = useState<string>("")
+  const [passwordError, setpasswordError] = useState<boolean>(false)
+  const [passwordErrorMsg, setpasswordErrorMsg] = useState<string>("")
 
   const handleClick = () => {
     if (typee === 'password')
       setType('text')
     else
       setType('password')
+  }
+
+  const handleSubmit = () => {
+    email = email.trim()
+    password = password.trim()
+    if (email === '' || password === '')
+    {
+      if (email === '')
+      {
+        setemailError(true)
+        setemailErrorMsg("Please enter your email address")
+      }
+      else
+      {
+        setemailError(false)
+        setemailErrorMsg("")
+        if (!/^\S+@\S+\.\S+$/.test(email))
+        {
+          setemailError(true)
+          setemailErrorMsg("Please enter a valid email address")
+        }
+      }
+      if (password === '')
+      {
+        setpasswordError(true)
+        setpasswordErrorMsg("Please enter your password")
+      }
+      else
+      {
+        setpasswordError(false)
+        setpasswordErrorMsg("")
+      }
+    }
+    else
+    {
+      setemailError(false)
+      setemailErrorMsg("")
+      setpasswordError(false)
+      setpasswordErrorMsg("")
+      if (!/^\S+@\S+\.\S+$/.test(email))
+      {
+        setemailError(true)
+        setemailErrorMsg("Please enter a valid email address")
+      }
+      // here to handle submitting the log in form
+    }
   }
 
   return (
@@ -26,31 +78,43 @@ const Page = () => {
           <p className='text-gray-400 text-sm'>Please enter your personal details</p>
         </div>
         <div className='flex flex-col gap-4'>
-          <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-            <input 
-              type="text"
-              onFocus={() => setEmailFocused(true)}
-              onBlur={() => setEmailFocused(false)}
-              placeholder='Email address'
-              className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
-            <BiLogoGmail size={20} className={`mx-3 transition-colors duration-300 text-gray-500 ${emailFocused ? 'text-orange-500' : ''}`}/>
-          </div>
-          <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-            <input 
-              type={typee}
-              onFocus={() => setPassFocused(true)}
-              onBlur={() => setPassFocused(false)}
-              placeholder="Password"
-              className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
-            <div className="cursor-pointer mx-3" onClick={handleClick}>
-              {typee === 'password' ? <BiShow size={20} className={`transition-colors duration-300 text-gray-500 ${passFocused ? 'text-orange-500' : ''}`}/> : 
-                <BiHide size={20} className={`transition-colors duration-300 text-gray-500 ${passFocused ? 'text-orange-500' : ''}`}/>}
+          <div>
+            <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+              <input 
+                type="text"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onFocus={() => setEmailFocused(true)}
+                onBlur={() => setEmailFocused(false)}
+                placeholder='Email address'
+                className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
+              <BiLogoGmail size={20} className={`mx-3 transition-colors duration-300 text-gray-500 ${emailFocused ? 'text-orange-500' : ''}`}/>
             </div>
+            {emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
+          </div>
+          <div>
+            <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+              <input 
+                type={typee}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onFocus={() => setPassFocused(true)}
+                onBlur={() => setPassFocused(false)}
+                placeholder="Password"
+                className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
+              <div className="cursor-pointer mx-3" onClick={handleClick}>
+                {typee === 'password' ? <BiShow size={20} className={`transition-colors duration-300 text-gray-500 ${passFocused ? 'text-orange-500' : ''}`}/> : 
+                  <BiHide size={20} className={`transition-colors duration-300 text-gray-500 ${passFocused ? 'text-orange-500' : ''}`}/>}
+              </div>
+            </div>
+            {passwordError && <p className="text-sm text-[#ff3333] font-bold">* {passwordErrorMsg}</p>}
           </div>
           <span>
             <Link href={'/forgot-password'} className="text-gray-400 text-sm hover:underline cursor-pointer">Forgot Password?</Link>
           </span>
-          <button className="py-3 rounded-lg bg-linear-to-r from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in">Log In</button>
+          <button onClick={handleSubmit} className="py-3 rounded-lg bg-linear-to-r from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in">
+            Log In
+          </button>
         </div>
         <div className="flex items-center gap-3 my-6">
           <div className="flex-1 h-px bg-gray-700"></div>

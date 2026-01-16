@@ -13,7 +13,7 @@ const Page = () => {
           <div className="backdrop-blur-xl bg-white/5 w-full rounded-xl p-4 md:p-6 overflow-hidden">
             <p className="text-[#f1f7ed] leading-7 md:leading-8 text-left text-base md:text-xl">
               • As part of my learning journey at school, we had an assignment about creating our own 
-              {' '}<Link href={'https://github.com/Charaf3334/cpp-webserver'} target="_blank" className='bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>HTTP Webserver</Link> {' '}
+              {' '}<Link href={'https://github.com/Charaf3334/HTTP-Webserver'} target="_blank" className='bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>HTTP Webserver</Link> {' '}
               using pure C++98, which was my first experience with sockets and understanding how network communication works.
               That experience sparked my curiosity about real-time communication, and I wanted to take it further by building a chat application.
               <br/> Through experimenting with sockets and protocols, I began to understand how messages are sent and received between clients and servers.
