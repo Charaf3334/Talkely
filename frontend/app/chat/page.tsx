@@ -1,12 +1,14 @@
 'use client'
 
 import { useState } from "react"
-import { BiSearch, BiDotsVerticalRounded, BiSend, BiSmile, BiPaperclip, BiArrowBack } from "react-icons/bi"
+import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiPaperclip, BiArrowBack, BiFolderPlus, BiInfoCircle, BiBlock, BiMinusCircle, BiTrash, BiExit  } from "react-icons/bi"
 import { motion } from "motion/react"
+import Tooltip from "../Tooltip"
 
 const Page = () => {
   const [selectedChat, setSelectedChat] = useState<number | null>(null)
   const [message, setMessage] = useState<string>("")
+  const [dropdown, setDropDown] = useState<boolean>(false)
 
   const conversations = [
     { id: 1, name: "Charafeddine", lastMsg: "See you tomorrow!", time: "2m ago", unread: 2, avatar: "C", online: true , isGroup: false},
@@ -74,25 +76,42 @@ const Page = () => {
     return conv.online
   }
 
+  const handleCloseChat = () => {
+    setSelectedChat(null)
+    setDropDown(false)
+  }
+
+  const handleChangingConversation = (conv_id: number) => {
+    setSelectedChat(conv_id)
+    setDropDown(false)
+  }
+
   return (
     <motion.div className='flex h-screen pt-16 overflow-hidden'>
 
       {/* Sidebar - Conversations List */}
       <div className={`${selectedChat ? 'hidden md:flex' : 'flex'} w-full md:w-80 border-r border-[#f1f7ed]/20 backdrop-blur-md flex-col`}>
         <div className='p-4 border-b border-[#f1f7ed]/20'>
-          <div className='flex items-center bg-white/5 border border-gray-700 rounded-lg px-3 py-2'>
-            <BiSearch size={20} className='text-gray-500 mr-2'/>
-            <input 
-              type="text" 
-              placeholder='Search conversations...'
-              className='w-full bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500'/>
+          <div className="flex items-center justify-between">
+            <div className='flex items-center bg-white/5 border border-gray-700 rounded-lg px-3 py-2'>
+              <BiSearch size={20} className='text-gray-500 mr-2'/>
+              <input 
+                type="text" 
+                placeholder='Search conversations...'
+                className='w-full bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500'/>
+            </div>
+            <Tooltip text="Create new group">
+              <button className="cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300">
+                <BiFolderPlus size={20} className="mr-1" />
+              </button>
+            </Tooltip>
           </div>
         </div>
         <div className='flex-1 overflow-y-auto'>
           {conversations.map((conv) => (
             <div 
               key={conv.id}
-              onClick={() => setSelectedChat(conv.id)}
+              onClick={() => handleChangingConversation(conv.id)}
               className={`p-4 cursor-pointer transition-all duration-300 border-b border-[#f1f7ed]/10 hover:bg-white/5 ${selectedChat === conv.id ? 'bg-white/10 border-l-4 border-l-orange-500' : ''}`}>
               <div className='flex items-center gap-3'>
                 <div className='relative'>
@@ -125,7 +144,7 @@ const Page = () => {
         ? (
           <>
             {/* Chat Header */}
-            <div className='p-[17px] border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between'>
+            <div className='p-[17px] border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between relative z-10'>
               <div className='flex items-center gap-3'>
                 <button 
                   onClick={() => setSelectedChat(null)}
@@ -143,9 +162,45 @@ const Page = () => {
                   <p className='text-xs text-gray-400'>{getStatus(selectedChat)}</p>
                 </div>
               </div>
-              <button className='p-2 cursor-pointer hover:bg-white/5 rounded-lg transition-colors duration-300'>
-                <BiDotsVerticalRounded size={24} className='text-gray-400'/>
-              </button>
+              <div className="relative">
+                <button className='p-2 cursor-pointer hover:bg-white/5 rounded-lg transition-colors duration-300' onClick={() => setDropDown(!dropdown)}>
+                  <BiDotsVerticalRounded size={24} className='text-gray-400'/>
+                </button>
+                {dropdown && (
+                  <div className="absolute top-full right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-lg p-2 z-50">
+                    <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
+                      <div className='w-full p-2'>{(getIsGroup(selectedChat) ? "Group info" : "Contact info")}</div>
+                      <BiInfoCircle size={24} className='hover:text-white mr-2'/>
+                    </div>
+                    <div onClick={handleCloseChat} className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
+                      <div className='w-full p-2'>Close chat</div>
+                      <BiMessageAltX size={24} className='hover:text-white mr-2'/>
+                    </div>
+                    <div className="flex-1 h-px bg-gray-700 mt-2 mb-2"></div>
+                    {!getIsGroup(selectedChat) 
+                    ? (
+                      <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white rounded-lg'>
+                        <div className='w-full p-2'>Block</div>
+                        <BiBlock size={24} className='hover:text-white mr-2'/>
+                      </div>
+                    )
+                    :
+                      <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white rounded-lg'>
+                        <div className='w-full p-2'>Exit group</div>
+                        <BiExit size={24} className='hover:text-white mr-2'/>
+                      </div>
+                    }
+                    <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white rounded-lg'>
+                      <div className='w-full p-2'>Clear chat</div>
+                      <BiMinusCircle size={24} className='hover:text-white mr-2'/>
+                    </div>
+                    <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white rounded-lg'>
+                      <div className='w-full p-2'>Delete chat</div>
+                      <BiTrash size={24} className='hover:text-white mr-2'/>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Messages */}
@@ -169,9 +224,11 @@ const Page = () => {
             {/* Message Input */}
             <div className='p-3 md:p-4 border-t border-[#f1f7ed]/20 backdrop-blur-md'>
               <div className='flex items-center gap-2 md:gap-3 bg-white/5 border border-gray-700 rounded-lg px-3 md:px-4 py-2 md:py-3'>
-                <button className='cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300'>
-                  <BiPaperclip size={20} className='md:w-6 md:h-6'/>
-                </button>
+                <Tooltip text="Attachments">
+                  <button className='cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300'>
+                    <BiPaperclip size={20} className='md:w-6 md:h-6'/>
+                  </button>
+                </Tooltip>
                 <input 
                   type="text"
                   value={message}

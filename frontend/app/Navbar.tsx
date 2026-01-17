@@ -55,7 +55,7 @@ const Navbar = () => {
             <div className='relative md:p-4 mt-2 md:flex md:text-xl md:gap-x-3 mr-10 md:mr-30'>
                 <Image src="/avatar.jpeg" alt="avatar" width={32} height={32} className='rounded-full mb-2 cursor-pointer' onClick={() => setisDropdown(!isDropdown)}/>
                 {isDropdown && (
-                    <div className="absolute top-full right-0 mt-2 w-40 bg-neutral-900/80 backdrop-blur-md rounded-xl shadow-lg p-2 z-50">
+                    <div className="absolute top-full right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-lg p-2 z-50">
                         <Link href={'/settings'} className='flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
                             <div className='w-full p-2'>Settings</div>
                             <BiCog size={20} className='mr-3'/>
