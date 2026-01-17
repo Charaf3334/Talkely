@@ -11,3 +11,5 @@ backend/node_modules/
 backend/.DS_Store
 backend/.vscode/
 
+notes.sql
+notes.txt
