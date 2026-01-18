@@ -5,7 +5,8 @@ dotenv.config()
 
 const app = express()
 const port = process.env.PORT;
+const hostname = process.env.HOSTNAME
 
 // here to add routes
 
-app.listen(port, () => console.log(`Server is listening on 127.0.0.1:${port}`))
+app.listen(port, () => console.log(`Server is listening on ${hostname}:${port}`))
