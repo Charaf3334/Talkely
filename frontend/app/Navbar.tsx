@@ -8,10 +8,11 @@ import { usePathname } from 'next/navigation'
 import Image from 'next/image'
 
 const Navbar = () => {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState<boolean>(false)
   const pathname = usePathname()
-  const [isLogged, setIsLogged] = useState(false)
-  const [isDropdown, setisDropdown] = useState(false)
+  const [isLogged, setIsLogged] = useState<boolean>(false)
+  const [isDropdown, setisDropdown] = useState<boolean>(false)
+  const [entered, setIsEntered] = useState<boolean>(false)
 
   useEffect(() => {
     setIsLogged(pathname === "/chat")
@@ -53,7 +54,10 @@ const Navbar = () => {
         )}
         {isLogged && (
             <div className='relative md:p-4 mt-2 md:flex md:text-xl md:gap-x-3 mr-10 md:mr-30'>
-                <Image src="/avatar.jpeg" alt="avatar" width={32} height={32} className='rounded-full mb-2 cursor-pointer' onClick={() => setisDropdown(!isDropdown)}/>
+                <div className={`p-0.5 rounded-full mb-2 ${entered ? 'bg-linear-to-r from-orange-500 to-pink-400' : ''} transition-all duration-300`} onMouseEnter={() => setIsEntered(true)} onMouseLeave={() => setIsEntered(false)}>
+                    <Image src="/avatar.jpeg" alt="avatar" width={32} height={32} className='rounded-full cursor-pointer bg-neutral-900'
+                        onClick={() => setisDropdown(!isDropdown)}/>
+                </div>
                 {isDropdown && (
                     <div className="absolute top-full right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-lg p-2 z-50">
                         <Link href={'/settings'} className='flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>

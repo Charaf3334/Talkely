@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from "react"
-import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiPaperclip, BiArrowBack, BiFolderPlus, BiInfoCircle, BiBlock, BiMinusCircle, BiTrash, BiExit  } from "react-icons/bi"
+import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiPaperclip, BiArrowBack, BiFolderPlus, BiInfoCircle, BiBlock, BiMinusCircle, BiTrash, BiExit, BiUserPlus  } from "react-icons/bi"
 import { motion } from "motion/react"
 import Tooltip from "../Tooltip"
 
@@ -21,11 +21,11 @@ const Page = () => {
     { id: 3, conversation_id: 1, sender: "Charafeddine", content: "That sounds exciting! What kind of project?", time: "10:33 AM", isMine: false },
     { id: 4, conversation_id: 1, sender: "You", content: "Building a chat application with Next.js", time: "10:35 AM", isMine: true },
     { id: 5, conversation_id: 1, sender: "Charafeddine", content: "See you tomorrow!", time: "10:40 AM", isMine: false },
-    { id: 6, conversation_id: 2, sender: "Zakaria Guellouch", content: "Drari, fen wslat webserv", time: "9:23 AM", isMine: false },
+    { id: 6, conversation_id: 2, sender: "ZGuellouch", content: "Drari, fen wslat webserv", time: "9:23 AM", isMine: false },
     { id: 7, conversation_id: 2, sender: "You", content: "9rbna nsaliw server abro", time: "10:32 AM", isMine: true },
-    { id: 8, conversation_id: 2, sender: "Taoufiq Ibariken", content: "ah, w 7ta post rah sf tsalat", time: "11:02 AM", isMine: false },
+    { id: 8, conversation_id: 2, sender: "TIbariken", content: "ah, w 7ta post rah sf tsalat", time: "11:02 AM", isMine: false },
     { id: 9, conversation_id: 2, sender: "You", content: "nadi akhay taoufiq nta li kayn", time: "11:03 AM", isMine: true },
-    { id: 10, conversation_id: 2, sender: "Taoufiq Ibariken", content: "l3z", time: "11:28 AM", isMine: false },
+    { id: 10, conversation_id: 2, sender: "TIbariken", content: "l3z", time: "11:28 AM", isMine: false },
   ]
 
   const getAvatarText = (conv_id: number) => {
@@ -172,6 +172,13 @@ const Page = () => {
                       <div className='w-full p-2'>{(getIsGroup(selectedChat) ? "Group info" : "Contact info")}</div>
                       <BiInfoCircle size={24} className='hover:text-white mr-2'/>
                     </div>
+                    {/* should also check if its an admin not a member */}
+                    {getIsGroup(selectedChat) && (
+                      <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
+                        <div className='w-full p-2'>Add people</div>
+                        <BiUserPlus size={24} className='hover:text-white mr-2'/>
+                      </div>
+                    )}
                     <div onClick={handleCloseChat} className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
                       <div className='w-full p-2'>Close chat</div>
                       <BiMessageAltX size={24} className='hover:text-white mr-2'/>

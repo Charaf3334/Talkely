@@ -81,6 +81,19 @@ const Page = () => {
       {
         setUsernameError(false)
         setUsernameErrorMsg("")
+        if (!/^[A-Za-z0-9_]+$/.test(username))
+        {
+          setUsernameError(true)
+          setUsernameErrorMsg("Only letters, numbers, and _ are allowed in the username.")
+        }
+        if (!(username.length >= 8 && username.length <= 32))
+        {
+          setUsernameError(true)
+          if (username.length < 8)
+            setUsernameErrorMsg("Username must be at least 8 characters long")
+          else if (username.length > 32)
+            setUsernameErrorMsg("Username cannot exceed 32 characters")
+        }
       }
       if (email === '')
       {
@@ -121,6 +134,19 @@ const Page = () => {
       setemailErrorMsg("")
       setPasswordError(false)
       setpasswordErrorMsg("")
+      if (!/^[A-Za-z0-9_]+$/.test(username))
+      {
+        setUsernameError(true)
+        setUsernameErrorMsg("Only letters, numbers, and _ are allowed in the username.")
+      }
+      if (!(username.length >= 8 && username.length <= 32))
+      {
+        setUsernameError(true)
+        if (username.length < 8)
+          setUsernameErrorMsg("Username must be at least 8 characters long")
+        else if (username.length > 32)
+          setUsernameErrorMsg("Username cannot exceed 32 characters")
+      }
       if (!/^\S+@\S+\.\S+$/.test(email))
       {
         setEmailError(true)

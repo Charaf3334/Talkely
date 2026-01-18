@@ -3,9 +3,11 @@
 import { BiExit, BiHappy, BiRocket, BiShield, BiTime } from "react-icons/bi"
 import Link from 'next/link'
 import { motion } from "motion/react"
+import Footer from "./Footer"
 
 const page = () => {
   return (
+    <>
     <motion.div className="flex flex-col items-center justify-center min-h-screen pt-16 md:pt-0"
       initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.5, ease: "easeOut"}} viewport={{once: true}}>
       <div className="text-center text-4xl md:text-7xl text-[#f1f7ed]">
@@ -61,6 +63,8 @@ const page = () => {
         </div>
       </motion.div>
     </motion.div>
+      <Footer />
+    </>
   )
 }
 

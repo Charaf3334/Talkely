@@ -3,7 +3,6 @@ import { Geist, Geist_Mono, Fruktur, DM_Serif_Text} from "next/font/google"
 import "./globals.css"
 import Navbar from "./Navbar"
 import Background from "./Background"
-import Footer from "./Footer"
 
 const fruktur = Fruktur({
   weight: "400",
@@ -47,7 +46,6 @@ export default function RootLayout({
         <main>
           {children}
         </main>
-        <Footer />
          </div>
       </body>
     </html>
