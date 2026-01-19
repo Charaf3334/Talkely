@@ -14,11 +14,30 @@ const Page = () => {
   const [tokenChecked, setTokenChecked] = useState<boolean>(false)
 
   useEffect(() => {
-    const token = localStorage.getItem('token')
-    if (!token)
-        router.replace('/login')
-    else
-        setTokenChecked(true)
+    const checkToken = async () => {
+      const token = localStorage.getItem('token')
+      if (!token)
+          router.replace('/login')
+      else
+      {
+        try
+        {
+          const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/me`, 
+            {headers: {Authorization: `Bearer ${token}`}}
+          )
+          if (res.status === 200)
+            setTokenChecked(true)
+          else
+            throw new Error(`HTTP error ${res.status}`)
+        }
+        catch (error)
+        {
+          setTokenChecked(false)
+          router.replace('/login')
+        }
+      }
+    }
+    checkToken()
   }, [router])
 
   const conversations = [

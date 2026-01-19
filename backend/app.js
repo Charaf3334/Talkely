@@ -28,6 +28,7 @@ const verifyToken = (req, res, next) => {
     }
     catch (error)
     {
+        console.log('invalid token')
         return res.status(401).json({error: 'Invalid token'})
     }
 }
@@ -75,7 +76,7 @@ app.get('/auth/google/callback', async (req, res) => {
 
 // protected route for test
 app.get('/api/me', verifyToken, (req, res) => {
-    return res.json({user: req.user})
+    return res.status(200).json({user: req.user})
 })
 
 app.listen(port, () => console.log(`Server is listening on ${hostname}:${port}`))

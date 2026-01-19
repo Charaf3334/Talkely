@@ -1,11 +1,17 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { BiExit, BiHappy, BiRocket, BiShield, BiTime } from "react-icons/bi"
 import Link from 'next/link'
 import { motion } from "motion/react"
 import Footer from "./Footer"
 
+interface User {
+  name: string
+}
+
 const page = () => {
+  const [isLogged, setIsLogged] = useState<boolean>(false)
   return (
     <>
     <motion.div className="flex flex-col items-center justify-center min-h-screen pt-16 md:pt-0"
@@ -15,7 +21,7 @@ const page = () => {
         <h1><span className="font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent">Chat</span> Faster.</h1>
       </div>
       <div className="text-center mt-5">
-        <span className="text-[#f1f7ed]/70 text-xl">Smooth, quick, and easy to use.</span>
+        <span className="text-[#f1f7ed]/70 text-md md:text-xl">Smooth, quick, and easy to use.</span>
       </div>
       <motion.div className="flex gap-5 mt-5"
         initial={{opacity: 0, y: 20}} whileInView={{opacity: 1, y: 0}} transition={{duration: 0.7, ease: "easeOut"}} viewport={{once: true}}>
@@ -37,27 +43,27 @@ const page = () => {
         <div className="flex flex-col text-[#f1f7ed] border border-gray-400/30 bg-linear-to-b from-gray-400/10 to-transparent backdrop-blur-sm p-6 rounded-2xl hover:border-orange-500/50 hover:from-orange-500/10 transition-all duration-300 group">
           <div className="flex items-center gap-3 mb-3">
             <div className="p-2 bg-linear-to-r from-orange-500 to-pink-400 rounded-lg group-hover:scale-110 transition-transform duration-300">
-              <BiRocket size={24} className="text-white"/>
+              <BiRocket className="w-5 h-5 md:w-6 md:h-6 text-white" />
             </div>
-            <h2 className="text-xl font-semibold">Lightning Fast</h2>
+            <h2 className="text-md md:text-xl font-semibold">Lightning Fast</h2>
           </div>
           <p className="text-[#f1f7ed]/70 text-sm leading-relaxed">Experience instant message delivery with our optimized infrastructure. No lag, no delays.</p>      
         </div>
         <div className="flex flex-col text-[#f1f7ed] border border-gray-400/30 bg-linear-to-b from-gray-400/10 to-transparent backdrop-blur-sm p-6 rounded-2xl hover:border-pink-400/50 hover:from-pink-400/10 transition-all duration-300 group">
           <div className="flex items-center gap-3 mb-3">
             <div className="p-2 bg-linear-to-r from-pink-400 to-orange-500 rounded-lg group-hover:scale-110 transition-transform duration-300">
-              <BiShield size={24} className="text-white"/>
+              <BiShield className="w-5 h-5 md:w-6 md:h-6 text-white"/>
             </div>
-            <h2 className="text-xl font-semibold">Secure & Private</h2>
+            <h2 className="text-md md:text-xl font-semibold">Secure & Private</h2>
           </div>
           <p className="text-[#f1f7ed]/70 text-sm leading-relaxed">Your conversations are encrypted end-to-end. Your privacy is our top priority.</p>      
         </div>
         <div className="flex flex-col text-[#f1f7ed] md:mb-0 mb-3 border border-gray-400/30 bg-linear-to-b from-gray-400/10 to-transparent backdrop-blur-sm p-6 rounded-2xl hover:border-orange-500/50 hover:from-orange-500/10 transition-all duration-300 group">
           <div className="flex items-center gap-3 mb-3">
             <div className="p-2 bg-linear-to-r from-orange-500 to-pink-400 rounded-lg group-hover:scale-110 transition-transform duration-300">
-              <BiTime size={24} className="text-white"/>
+              <BiTime className="w-5 h-5 md:w-6 md:h-6 text-white"/>
             </div>
-            <h2 className="text-xl font-semibold">Always Available</h2>
+            <h2 className="text-md md:text-xl font-semibold">Always Available</h2>
           </div>
           <p className="text-[#f1f7ed]/70 text-sm leading-relaxed">Chat anytime, anywhere. 99.9% uptime guarantee keeps you connected 24/7.</p>      
         </div>
