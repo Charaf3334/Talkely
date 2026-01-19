@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   experimental: {
     webpackMemoryOptimizations: true,
   },
+  images: {
+    domains: ['lh3.googleusercontent.com'],
+  }
 };
 
 export default nextConfig;

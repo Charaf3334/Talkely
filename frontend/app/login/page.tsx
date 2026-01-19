@@ -4,6 +4,7 @@ import { BiLogoGmail, BiShow, BiHide, BiLogoGoogle } from "react-icons/bi"
 import { useState } from "react"
 import Link from 'next/link'
 import { motion } from "motion/react"
+import { useGoogleAuth } from '@/hooks/useGoogleAuth'
 
 const Page = () => {
   const [emailFocused, setEmailFocused] = useState<boolean>(false)
@@ -15,6 +16,7 @@ const Page = () => {
   let [password, setPassword] = useState<string>("")
   const [passwordError, setpasswordError] = useState<boolean>(false)
   const [passwordErrorMsg, setpasswordErrorMsg] = useState<string>("")
+  const {loginWithGoogle, loading} = useGoogleAuth()
 
   const handleClick = () => {
     if (typee === 'password')
@@ -122,7 +124,8 @@ const Page = () => {
           <div className="flex-1 h-px bg-gray-700"></div>
         </div>
         <button 
-          onClick={() => console.log('Google sign up')}
+          onClick={loginWithGoogle}
+          disabled={loading}
           className="w-full flex items-center justify-center gap-3 py-3 rounded-lg cursor-pointer bg-white/5 border border-gray-700 hover:bg-white/10 hover:border-gray-600 transition-all duration-300 group">
           <BiLogoGoogle size={20} className="text-gray-400 group-hover:text-white transition-colors duration-300"/>
           <span className="font-medium text-gray-300 group-hover:text-white transition-colors duration-300">Log In with Google</span>

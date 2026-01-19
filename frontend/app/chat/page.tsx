@@ -1,14 +1,25 @@
 'use client'
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiPaperclip, BiArrowBack, BiFolderPlus, BiInfoCircle, BiBlock, BiMinusCircle, BiTrash, BiExit, BiUserPlus  } from "react-icons/bi"
 import { motion } from "motion/react"
 import Tooltip from "../Tooltip"
+import { useRouter } from "next/navigation"
 
 const Page = () => {
   const [selectedChat, setSelectedChat] = useState<number | null>(null)
   const [message, setMessage] = useState<string>("")
   const [dropdown, setDropDown] = useState<boolean>(false)
+  const router = useRouter()
+  const [tokenChecked, setTokenChecked] = useState<boolean>(false)
+
+  useEffect(() => {
+    const token = localStorage.getItem('token')
+    if (!token)
+        router.replace('/login')
+    else
+        setTokenChecked(true)
+  }, [router])
 
   const conversations = [
     { id: 1, name: "Charafeddine", lastMsg: "See you tomorrow!", time: "2m ago", unread: 2, avatar: "C", online: true , isGroup: false},
@@ -88,21 +99,26 @@ const Page = () => {
 
   return (
     <motion.div className='flex h-screen pt-16 overflow-hidden'>
-
-      {/* Sidebar - Conversations List */}
+      {!tokenChecked 
+      ? (
+        <div className="flex flex-1 justify-center items-center">
+          <div className="w-8 h-8 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div>
+        </div>
+      )
+      : <>
       <div className={`${selectedChat ? 'hidden md:flex' : 'flex'} w-full md:w-80 border-r border-[#f1f7ed]/20 backdrop-blur-md flex-col`}>
         <div className='p-4 border-b border-[#f1f7ed]/20'>
           <div className="flex items-center justify-between">
-            <div className='flex items-center bg-white/5 border border-gray-700 rounded-lg px-3 py-2'>
+            <div className='w-full flex items-center bg-white/5 border border-gray-700 rounded-lg px-3 py-2'>
               <BiSearch size={20} className='text-gray-500 mr-2'/>
               <input 
                 type="text" 
-                placeholder='Search conversations...'
-                className='w-full bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500'/>
+                placeholder='Find people...'
+                className='bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500'/>
             </div>
             <Tooltip text="Create new group">
               <button className="cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300">
-                <BiFolderPlus size={20} className="mr-1" />
+                <BiFolderPlus size={20} className="ml-2 mt-1" />
               </button>
             </Tooltip>
           </div>
@@ -261,6 +277,7 @@ const Page = () => {
           </div>
         )}
       </div>
+      </>}
     </motion.div>
   )
 }
