@@ -31,6 +31,14 @@ const Navbar = () => {
       {
         const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/me`,
             {headers: {Authorization: `Bearer ${token}`}})
+        if (res.status !== 200)
+        {
+            setUser(null)
+            setIsLogged(false)
+            localStorage.removeItem('token')
+            window.location.href = '/'
+            return
+        }
         const data = await res.json()
         setUser(data.user)
         setIsLogged(true)

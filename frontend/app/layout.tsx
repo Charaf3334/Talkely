@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Geist, Geist_Mono, Fruktur, DM_Serif_Text} from "next/font/google"
+import { Geist, Geist_Mono, Fruktur, DM_Serif_Display  } from "next/font/google"
 import "./globals.css"
 import Navbar from "./Navbar"
 import Background from "./Background"
@@ -9,9 +9,10 @@ const fruktur = Fruktur({
   subsets: ["latin"],
 })
 
-const dmSerif = DM_Serif_Text({
+const dmSerif = DM_Serif_Display({
   subsets: ['latin'],
-  weight: '400'
+  weight: '400',
+  variable: '--font-dm-serif',
 })
 
 const geistSans = Geist({
