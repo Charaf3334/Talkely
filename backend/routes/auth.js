@@ -35,7 +35,7 @@ authRouter.get('/google/callback', async (req, res) => {
         const user = {
             id: payload.sub,
             email: payload.email,
-            name: payload.name,
+            username: payload.name,
             picture: payload.picture
         }
         const token = jwt.sign(user, jwtSecret, {expiresIn: '1d'})

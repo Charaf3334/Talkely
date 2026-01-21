@@ -1,0 +1,123 @@
+'use client'
+
+import { BiMessageAltDetail } from "react-icons/bi"
+import { useEffect, useState, useRef, ChangeEvent, KeyboardEvent } from "react"
+import { useRouter } from "next/navigation"
+
+interface User {
+	username: string,
+	email: string
+}
+
+const page = () => {
+	const [waiting, setwaiting] = useState<boolean>(true)
+	const [user, setUser] = useState<User | null>(null)
+	const router = useRouter()
+	const [otp, setOtp] = useState(["", "", "", ""])
+	const refs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)]
+	let [finalCode, setFinalCode] = useState<string>("")
+	const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
+	const [codeError, setcodeError] = useState<boolean>(false)
+	const [codeErrorMsg, setcodeErrorMsg] = useState<string>("")
+
+	const handleChange = (e: ChangeEvent<HTMLInputElement>, i: number) => {
+		const val = e.target.value.slice(-1)
+		const newOtp = [...otp]
+		newOtp[i] = val
+		if (/^\d*$/.test(newOtp[i]))
+		{
+			setOtp(newOtp)
+			if (val && i < 3)
+				refs[i + 1].current?.focus()
+			const code = newOtp.join('')
+			setFinalCode(code)
+		}
+	}
+	
+	const handleKey = (e: KeyboardEvent<HTMLInputElement>, i: number) => {
+		if (e.key === "Backspace" && !otp[i] && i > 0)
+			refs[i - 1].current?.focus()
+	}
+	
+	const handleFocus = (i: number) => setFocusedIndex(i)
+	const handleBlur = () => setFocusedIndex(null)
+
+	useEffect(() => {
+		const checkUser = async () => {
+			const token = localStorage.getItem('token')
+			const status = !!token
+			if (status)
+			{
+				try
+				{
+					const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`, {headers: {Authorization: `Bearer ${token}`}})
+					if (res.status === 401)
+					{
+						router.replace('/')
+						return
+					}
+					const data = await res.json()
+					setUser(data.user)
+				}
+				catch (error)
+				{
+					console.error("Error in fetching <verify-account>")
+				}
+			}
+			else
+			{
+				router.replace('/')
+				return
+			}
+			setwaiting(false)
+		}
+		checkUser()
+	}, [])
+
+	const handleClick = () => {
+		finalCode = finalCode.trim()
+		if (finalCode === '' || finalCode.length !== 4)
+		{
+			setcodeError(true)
+			setcodeErrorMsg("Please enter the 4-digits code")
+		}
+		else
+		{
+			setcodeError(false)
+			setcodeErrorMsg("")
+		}
+	}
+
+	return (
+		<>
+			{waiting ? <span></span> : (
+				<div className='flex items-center justify-center min-h-screen px-4 py-8 pt-16 md:pt-0 text-[#f1f7ed]'>
+					<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
+						<div className='flex flex-col items-center justify-center gap-5'>
+							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+								<BiMessageAltDetail size={24} />
+							</div>
+							<div className='flex flex-col items-center gap-2'>
+								<h1 className='text-2xl font-semibold'>Enter your code</h1>
+								<p className='text-gray-400 text-sm text-center'>We sent a code to <span className='font-bold'>{user?.email}</span>.</p>
+							</div>
+							<div className='flex gap-2'>
+								{otp.map((value, i) => (
+								<input key={i} maxLength={1} ref={refs[i]} value={value} onChange={(e) => handleChange(e, i)} onKeyDown={(e) => handleKey(e, i)} onFocus={() => handleFocus(i)} onBlur={handleBlur} 
+									className={`w-14 h-14 text-center text-2xl border rounded-2xl outline-none ${focusedIndex === i ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} transition-colors duration-300`}/>
+								))}
+							</div>
+							{codeError && <p className="text-sm text-[#ff3333] font-bold">* {codeErrorMsg}</p>}
+							<p className='text-sm text-gray-400'>Didn&apos;t receive the email?<span className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
+							<button onClick={handleClick} className='w-full cursor-pointer mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
+								Submit
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+		</>
+	)
+}
+
+export default page

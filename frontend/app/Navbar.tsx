@@ -8,7 +8,7 @@ import { usePathname } from 'next/navigation'
 import Image from 'next/image'
 
 interface User {
-    name: string,
+    username: string,
     picture: string
 }
 
@@ -127,7 +127,7 @@ const Navbar = () => {
                     {isDropdown && (
                         <div className="absolute top-full right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-lg p-2 z-50">
                             <div className='flex justify-between items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
-                                <p className='text-neutral-200 text-sm p-2'>{user ? getName(user.name) : "User"}</p> {/* {user?.name} */}
+                                <p className='text-neutral-200 text-sm p-2'>{user ? getName(user.username) : "User"}</p> {/* {user?.name} */}
                                 <BiUser size={20} className='mr-3'/>
                             </div>
                             <div className="h-px bg-gray-400 mt-1 mb-1"></div>

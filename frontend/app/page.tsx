@@ -7,7 +7,7 @@ import { motion } from "motion/react"
 import Footer from "./Footer"
 
 interface User {
-  name: string
+  username: string
 }
 
 const page = () => {
@@ -126,7 +126,7 @@ const page = () => {
 				<div className="text-center text-4xl md:text-7xl text-[#f1f7ed] relative z-10">
 					<motion.h1
 						initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.6, delay: 0.2}}>
-						Welcome back, <span className="font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent">{user?.name}!</span>
+						Welcome back, <span className="font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent">{user?.username}!</span>
 					</motion.h1>
 					<motion.h1
 						initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.6, delay: 0.4}}>
