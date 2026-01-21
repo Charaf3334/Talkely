@@ -34,7 +34,7 @@ const Page = () => {
         {
           try 
           {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/me`,
+            const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`,
                 {headers: {Authorization: `Bearer ${token}`}})
             if (res.status === 200)
             {
@@ -115,7 +115,7 @@ const Page = () => {
         if (!/^[A-Za-z0-9_]+$/.test(username))
         {
           setUsernameError(true)
-          setUsernameErrorMsg("Only letters, numbers, and _ are allowed in the username.")
+          setUsernameErrorMsg("Only letters, numbers, and _ are allowed in the username")
         }
         if (!(username.length >= 8 && username.length <= 32))
         {

@@ -10,6 +10,7 @@ backend/*env
 backend/node_modules/
 backend/.DS_Store
 backend/.vscode/
+backend/db/ca.pem
 
 notes.sql
 notes.txt

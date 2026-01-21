@@ -29,7 +29,7 @@ const Page = () => {
       {
         try 
         {
-          const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/me`,
+          const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`,
               {headers: {Authorization: `Bearer ${token}`}})
           if (res.status === 200)
           {
