@@ -6,6 +6,8 @@ import { OAuth2Client } from 'google-auth-library'
 import jwt from 'jsonwebtoken'
 import { verifyToken } from '../middlewares/mid_auth.js'
 import crypto from 'crypto'
+import Encrypt from '../utils/encrypt.js'
+import Decrypt from '../utils/decrypt.js'
 
 const authRouter = express.Router()
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, `${process.env.HOSTNAME}:${process.env.PORT}/auth/google/callback`)
