@@ -210,7 +210,6 @@ const Page = () => {
 			{
 				setPasswordError(true)
 				setpasswordErrorMsg(data.error)
-				console.log("here")
 				setnotDisable(false)
 				return
 			}
@@ -344,7 +343,7 @@ const Page = () => {
 				</div>
 				<div className='flex flex-col items-center gap-2'>
 					<h1 className='text-2xl font-semibold'>Almost there!</h1>
-					<p className='text-gray-400 text-sm text-center'>In order to verify your email, We've sent a link to <span className='font-bold'>{email}</span>.</p>
+					<p className='text-gray-400 text-sm text-center'>In order to verify your account, We've sent a link to <span className='font-bold'>{email}</span>.</p>
 				</div>
 			</div>
 		  </>

@@ -19,6 +19,7 @@ const page = () => {
 	const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
 	const [codeError, setcodeError] = useState<boolean>(false)
 	const [codeErrorMsg, setcodeErrorMsg] = useState<string>("")
+	const [disabled, setisDisabled] = useState<boolean>(false)
 
 	const handleChange = (e: ChangeEvent<HTMLInputElement>, i: number) => {
 		const val = e.target.value.slice(-1)
@@ -74,18 +75,46 @@ const page = () => {
 		checkUser()
 	}, [])
 
-	const handleClick = () => {
+	const handleClick = async () => {
 		finalCode = finalCode.trim()
+		let hasError = false
+		setisDisabled(true)
 		if (finalCode === '' || finalCode.length !== 4)
 		{
 			setcodeError(true)
 			setcodeErrorMsg("Please enter the 4-digits code")
+			hasError = true
 		}
 		else
 		{
 			setcodeError(false)
 			setcodeErrorMsg("")
 		}
+		if (!hasError)
+		{
+			try
+			{
+				const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/verify-account`, {
+					method: 'POST',
+					headers: {'Content-Type': 'application/json'},
+					body: JSON.stringify({email: user?.email, otp: finalCode})
+				})
+				const data = await res.json()
+				if (Math.trunc(res.status / 100) == 4)
+				{
+					setcodeError(true)
+					setcodeErrorMsg(data.error)
+					setisDisabled(false)
+					return
+				}
+				router.replace('/')
+			}
+			catch (error)
+			{
+				console.error("Error when verifying user account: " + error)
+			}
+		}
+		setisDisabled(false)
 	}
 
 	return (
@@ -109,8 +138,9 @@ const page = () => {
 							</div>
 							{codeError && <p className="text-sm text-[#ff3333] font-bold">* {codeErrorMsg}</p>}
 							<p className='text-sm text-gray-400'>Didn&apos;t receive the email?<span className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
-							<button onClick={handleClick} className='w-full cursor-pointer mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
-								Submit
+							<button onClick={handleClick} disabled={disabled} 
+								className={`w-full cursor-pointer mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!disabled ? "from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500" : "from-orange-500/50 to-pink-400/50 hover:from-pink-400/50 hover:to-orange-500/50"} text-[#f1f7ed] font-medium transition-colors duration-300`}>
+								{!disabled ? "Submit" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
 							</button>
 						</div>
 					</div>

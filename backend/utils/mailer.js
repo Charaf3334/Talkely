@@ -11,7 +11,7 @@ export const transporter = nodemailer.createTransport({
 	}
 })
 
-export const sendEmailToVerify = async (email, username) => {
+export const sendEmailToVerify = async (email, username, OTP) => {
 	const html = `
 		<!DOCTYPE html>
 		<html lang="en">
@@ -46,6 +46,25 @@ export const sendEmailToVerify = async (email, username) => {
 						<p style="margin: 0 0 20px 0; font-size: 16px; line-height: 1.6; color: #d1d5db;">
 							First, you need to verify your account!
 						</p>
+						<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+						<tr>
+							<td align="center" style="padding: 20px 0;">
+							<div style="
+								display: inline-block;
+								padding: 14px 28px;
+								font-size: 28px;
+								font-weight: 700;
+								letter-spacing: 6px;
+								color: #ffffff;
+								background: #0f172a;
+								border-radius: 12px;
+								font-family: monospace;
+							">
+								${OTP}
+							</div>
+							</td>
+						</tr>
+						</table>
 						<table cellpadding="0" cellspacing="0" border="0">
 							<tr>
 							<td align="center" style="border-radius: 12px; background: linear-gradient(135deg, #f97316 0%, #f472b6 100%);">
