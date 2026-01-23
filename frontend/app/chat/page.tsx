@@ -23,12 +23,21 @@ const Page = () => {
         try
         {
           const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`, 
-            {headers: {Authorization: `Bearer ${token}`}}
-          )
-          if (res.status === 200)
-            setTokenChecked(true)
-          else
-            throw new Error(`HTTP error ${res.status}`)
+            {headers: {Authorization: `Bearer ${token}`}})
+          if (res.status !== 200)
+            throw new Error()
+		  let data = await res.json()
+		  const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-account-verified`, {
+			method: 'POST',
+			headers: {'Content-Type': 'application/json'},
+			body: JSON.stringify({email: data.user.email})
+		  })
+		  data = await result.json()
+		  if (res.status !== 200)
+			throw new Error()
+		  if (!data.is_verified)
+			throw new Error()
+		  setTokenChecked(true)
         }
         catch (error)
         {

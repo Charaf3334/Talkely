@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BiExit, BiHappy, BiRocket, BiShield, BiTime, BiMessageDots } from "react-icons/bi"
+import { BiExit, BiHappy, BiRocket, BiShield, BiTime, BiMessageDots, BiError } from "react-icons/bi"
 import Link from 'next/link'
 import { motion } from "motion/react"
 import Footer from "./Footer"
+import { useRouter } from "next/navigation"
 
 interface User {
   username: string
@@ -14,6 +15,8 @@ const page = () => {
   const [isLogged, setIsLogged] = useState<boolean>(false)
   const [waiting, setWaiting] = useState<boolean>(true)
   const [user, setUser] = useState<User | null>(null)
+  const router = useRouter()
+  const [isVerified, setIsverified] = useState<boolean>(false)
 
   useEffect(() => {
     const checkUser = async () => {
@@ -23,30 +26,45 @@ const page = () => {
       {
         try
         {
-          const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`,
-              {headers: {Authorization: `Bearer ${token}`}})
-          if (res.status !== 200)
-          {
-            setUser(null)
-            setIsLogged(false)
-            localStorage.removeItem('token')
-            window.location.href = '/'
-            return
-          }
-          const data = await res.json()
-          setUser(data.user)
-          setIsLogged(true)
-        }
-        catch (error)
-        {
-          console.error("Failed to fetch user info page:", error)
-          setIsLogged(false)
-          setUser(null)
-        }
+			console.log("here")
+			let res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`,
+				{headers: {Authorization: `Bearer ${token}`}})
+			if (res.status !== 200)
+			{
+				setUser(null)
+				setIsLogged(false)
+				localStorage.removeItem('token')
+				window.location.href = '/'
+				return
+			}
+			let data = await res.json()
+			setUser(data.user)
+			res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-account-verified`, {
+				method: 'POST',
+				headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({email: data.user.email})
+			})
+			if (res.status !== 200)
+			{
+				setUser(null)
+				setIsLogged(false)
+				localStorage.removeItem('token')
+				window.location.href = '/'
+				return
+			}
+			data = await res.json()
+			setIsverified(data.is_verified)
+			setIsLogged(true)
+		}
+		catch (error)
+		{
+			console.error("Failed to fetch user info page:", error)
+			setIsLogged(false)
+			setUser(null)
+		}
       }
       else
       {
-		console.log("im here")
         setIsLogged(false)
         setUser(null)
       }
@@ -123,6 +141,18 @@ const page = () => {
 		<>
 			<motion.div className="flex flex-col items-center justify-center min-h-screen pt-16 md:pt-0 px-4"
 				initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.5, ease: "easeOut"}}>
+					{!isVerified && (
+						<div className="flex items-center gap-2 rounded-xl border border-[#CFB159]/40 bg-[#CFB159]/10 px-2 py-1 md:px-4 md:py-2 shadow-sm mb-3">
+							<BiError size={20} className="text-[#CFB159]" />
+							<span className="text-xs md:text-sm font-medium text-[#CFB159]">
+								Your account is not verified
+							</span>
+							<span className="h-3 w-px bg-[#CFB159]/60"></span>
+							<button onClick={() => router.push('/verify-account')} className="ml-auto text-xs md:text-sm font-semibold text-[#CFB159] hover:underline hover:underline-offset-2 hover:opacity-80 transition cursor-pointer duration-300">
+								Verify Account
+							</button>
+						</div>
+					)}
 				<div className="text-center text-4xl md:text-7xl text-[#f1f7ed] relative z-10">
 					<motion.h1
 						initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.6, delay: 0.2}}>
@@ -151,7 +181,7 @@ const page = () => {
 				<motion.div 
 					className="mt-16 flex flex-col items-center gap-4 text-[#f1f7ed]/50 text-sm relative z-10"
 						initial={{opacity: 0}} animate={{opacity: 1}} transition={{duration: 0.8, delay: 1}}>
-					<div className="flex items-center gap-6">
+					<div className="flex items-center gap-6 text-center">
 						<div className="flex items-center gap-2">
 							<div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
 							<span>Online</span>

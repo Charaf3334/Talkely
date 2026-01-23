@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { AnimatePresence, motion } from "framer-motion"
 import { usePathname } from 'next/navigation'
 import Image from 'next/image'
+import { useRouter } from "next/navigation"
 
 interface User {
     username: string,
@@ -20,6 +21,7 @@ const Navbar = () => {
   const [entered, setIsEntered] = useState<boolean>(false)
   const [user, setUser] = useState<User | null>(null)
   const [waiting, setWaiting] = useState<boolean>(true)
+  const router = useRouter()
 
  useEffect(() => {
   const checkUser = async () => {
@@ -73,7 +75,7 @@ const Navbar = () => {
   }
 
   return (
-    <div className='fixed top-0 left-0 right-0 flex justify-between items-center h-16 backdrop-blur-md z-50 border-b border-white/5'>
+    <div className='fixed top-0 left-0 right-0 flex justify-between items-center h-16 backdrop-blur-md bg-[#030717] z-50 border-b border-white/5'>
         {waiting 
         ? 
         <span></span> 
@@ -87,18 +89,18 @@ const Navbar = () => {
                 <>
                     <div className={`${pathname !== '/' && pathname !== '/about' ? 'hidden' : 'md:hidden p-4 mt-1 flex gap-2 mr-10 md:mr-30'}`}>
                         <div onClick={() => setIsOpen(!isOpen)}>
-                            {!isOpen ? <BiMenu size={30} className='text-orange-500'/> : <BiX size={30} className='text-orange-500'/>}
+                            {!isOpen ? <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" className="w-[30px] h-[30px]"><defs><linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stopColor="#f97316"/><stop offset="100%" stopColor="#f472b6"/></linearGradient></defs><path stroke="url(#g1)" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M12 17.25h8.25"/></svg> : <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" className="w-[30px] h-[30px]"><defs><linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stopColor="#f97316"/><stop offset="100%" stopColor="#f472b6"/></linearGradient></defs><path stroke="url(#g2)" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>}
                         </div>
                     </div>
                     <AnimatePresence>
                         {isOpen && (
                             <motion.div className='absolute top-16 left-0 w-full flex flex-col text-[#f1f7ed] z-40'
                                 initial={{opacity: 0, y: -10}} animate={{opacity: 1, y: 0}} exit={{opacity: 0, y: -10}} transition={{duration: 0.4, ease: "easeOut" }}>
-                                <Link href={'/signup'} className='flex items-center backdrop-blur-lg bg-[#0e011a] border border-white/5' onClick={() => setIsOpen(!isOpen)}>
+                                <Link href={'/signup'} className='flex items-center backdrop-blur-lg bg-[#030717] border border-white/5' onClick={() => setIsOpen(!isOpen)}>
                                     <div className='w-full p-2'>Sign up</div>
                                     <BiGroup size={20} className='mr-3'/>
                                 </Link>
-                                <Link href={'/login'} className='flex items-center backdrop-blur-lg bg-[#0e011a] border border-white/5' onClick={() => setIsOpen(!isOpen)}>
+                                <Link href={'/login'} className='flex items-center backdrop-blur-lg bg-[#030717] border border-white/5' onClick={() => setIsOpen(!isOpen)}>
                                     <div className='w-full p-2'>Log in</div>
                                     <BiLogIn size={20} className='mr-3'/>
                                 </Link>
