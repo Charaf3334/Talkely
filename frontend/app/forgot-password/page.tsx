@@ -9,26 +9,27 @@ const Page = () => {
 	const [emailFocused, setEmailFocused] = useState<boolean>(false)
 	const [passwordFocused, setPasswordFocused] = useState<boolean>(false)
 	const [confirmPasswordFocused, setConfirmPasswordFocused] = useState<boolean>(false)
-	let [email, setEmail] = useState<string>("")
+	const [email, setEmail] = useState<string>("")
 	const [emailError, setEmailError] = useState<boolean>(false)
 	const [emailErrorMsg, setEmailErrorMsg] = useState<string>("")
 	const [steps, setSteps] = useState<number>(1)
 	const [otp, setOtp] = useState(["", "", "", ""])
 	const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
-	let [finalCode, setFinalCode] = useState<string>("")
+	const [finalCode, setFinalCode] = useState<string>("")
 	const [codeError, setcodeError] = useState<boolean>(false)
 	const [codeErrorMsg, setcodeErrorMsg] = useState<string>("")
 	const refs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)]
 	const [passwordType, setPasswordType] = useState<string>("password")
 	const [confirmPasswordType, setConfirmPasswordType] = useState<string>("password")
-	let [password, setPassword] = useState<string>("")
-	let [confirmPassword, setConfirmPassword] = useState<string>("")
+	const [password, setPassword] = useState<string>("")
+	const [confirmPassword, setConfirmPassword] = useState<string>("")
 	const [passwordError, setpasswordError] = useState<boolean>(false)
 	const [passwordErrorMsg, setpasswordErrorMsg] = useState<string>("")
 	const [confirmpasswordError, setconfirmpasswordError] = useState<boolean>(false)
 	const [confirmpasswordErrorMsg, setconfirmpasswordErrorMsg] = useState<string>("")
 	const [passwordStrength, setPasswordStrength] = useState<number>(0)
 	const [waiting, setWaiting] = useState<boolean>(true)
+	const [notDisable, setnotDisable] = useState<boolean>(false)
 	const router = useRouter()
   
 	useEffect(() => {
@@ -130,8 +131,9 @@ const Page = () => {
 		return 'Strong'
 	}
 
-	const handleFirstClick = () => {
-		email = email.trim()
+	const handleFirstClick = async () => {
+		setnotDisable(true)
+		setEmail(email)
 		if (email === '')
 		{
 			setEmailError(true)
@@ -139,38 +141,92 @@ const Page = () => {
 		}
 		else
 		{
+			let hasError = false
 			if (!/^\S+@\S+\.\S+$/.test(email))
 			{
 				setEmailError(true)
 				setEmailErrorMsg("Please enter a valid email address")
+				hasError = true
 			}
 			else
 			{
 				setEmailError(false)
 				setEmailErrorMsg("")
-				setSteps(2)
+				if (!hasError)
+				{
+					try
+					{
+						const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/forgot-password`, {
+							method: 'POST',
+							headers: {'Content-Type': 'application/json'},
+							body: JSON.stringify({email: email, step: "1"})
+						})
+						const data = await res.json()
+						if (Math.trunc(res.status / 100) == 4)
+						{
+							setEmailError(true)
+							setEmailErrorMsg(data.error)
+							setnotDisable(false)
+							return
+						}
+						setSteps(2)
+					}
+					catch (error)
+					{
+						console.error("Error appeared when sending email in <forgot-password>")
+					}
+				}
 			}
 		}
+		setnotDisable(false)
 	}
 
-	const handleSecondClick = () => {
-		finalCode = finalCode.trim()
+	const handleSecondClick = async () => {
+		setnotDisable(true)
+		setFinalCode(finalCode.trim())
+		let hasError = false
 		if (finalCode === '' || finalCode.length !== 4)
 		{
 			setcodeError(true)
 			setcodeErrorMsg("Please enter the 4-digits code")
+			hasError = true
 		}
 		else
 		{
 			setcodeError(false)
 			setcodeErrorMsg("")
-			setSteps(3)
+			if (!hasError)
+			{
+				try
+				{
+					const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/forgot-password`, {
+						method: 'POST',
+						headers: {'Content-Type': 'application/json'},
+						body: JSON.stringify({email: email, otp: finalCode, step: "2"})
+					})
+					const data = await res.json()
+					if (Math.trunc(res.status / 100) == 4)
+					{
+						setcodeError(true)
+						setcodeErrorMsg(data.error)
+						setnotDisable(false)
+						return
+					}
+					setSteps(3)
+				}
+				catch (error)
+				{
+					console.error("Error appeared when sending otp in <forgot-password>")
+				}
+			}
 		}
+		setnotDisable(false)
 	}
 
-	const handleThirdClick = () => {
-		password = password.trim()
-		confirmPassword = confirmPassword.trim()
+	const handleThirdClick = async () => {
+		setnotDisable(true)
+		setPassword(password.trim())
+		setConfirmPassword(confirmPassword.trim())
 		if (password === '' || confirmPassword === '')
 		{
 			if (password === '')
@@ -196,6 +252,7 @@ const Page = () => {
 		}
 		else
 		{
+			let hasError = false
 			setpasswordError(false)
 			setpasswordErrorMsg("")
 			setconfirmpasswordError(false)
@@ -204,6 +261,7 @@ const Page = () => {
 			{
 				setconfirmpasswordError(true)
 				setconfirmpasswordErrorMsg("The two passwords don't match")
+				hasError = true
 			}
 			else
 			{
@@ -211,13 +269,38 @@ const Page = () => {
 				{
 					setconfirmpasswordError(true)
 					setconfirmpasswordErrorMsg("Please enter a strong password")
+					hasError = true
 				}
 				else
 				{
-					setSteps(4)
+					if (!hasError)
+					{
+						try
+						{
+							const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/forgot-password`, {
+								method: 'POST',
+								headers: {'Content-Type': 'application/json'},
+								body: JSON.stringify({email: email, password: password, confirmedPassword: confirmPassword, step: "3"})
+							})
+							const data = await res.json()
+							if (Math.trunc(res.status / 100) == 4)
+							{
+								setconfirmpasswordError(true)
+								setconfirmpasswordErrorMsg(data.error)
+								setnotDisable(false)
+								return
+							}
+							setSteps(4)
+						}
+						catch (error)
+						{
+							console.error("Error appeared when sending new password in <forgot-password>")
+						}
+					}
 				}
 			}
 		}
+		setnotDisable(false)
 	}
 
   return (
@@ -253,8 +336,8 @@ const Page = () => {
 					</div>
 					{emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
 				</div>
-				<button onClick={handleFirstClick} className='w-full cursor-pointer mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
-					Send 4-digit code
+				<button onClick={handleFirstClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 cursor-pointer to-pink-400 hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
+					{!notDisable ? "Send 4-digit code" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
 				</button>
 				</div>
 			</div>
@@ -276,9 +359,9 @@ const Page = () => {
 					))}
 				</div>
 				{codeError && <p className="text-sm text-[#ff3333] font-bold">* {codeErrorMsg}</p>}
-				<p className='text-sm text-gray-400'>Didn&apos;t receive the email?<span className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
-				<button onClick={handleSecondClick} className='w-full cursor-pointer mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
-					Submit
+				<p className='text-sm text-gray-400'>Didn&apos;t receive the email?<span onClick={handleFirstClick} className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
+				<button onClick={handleSecondClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 to-pink-400 cursor-pointer hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
+					{!notDisable ? "Submit" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
 				</button>
 				</div>
 			</div>
@@ -338,8 +421,8 @@ const Page = () => {
 					</div>
 					{confirmpasswordError && <p className="text-sm text-[#ff3333] font-bold">* {confirmpasswordErrorMsg}</p>}
 				</div>
-				<button onClick={handleThirdClick} className='w-full cursor-pointer mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
-					Set new password
+				<button onClick={handleThirdClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 to-pink-400 cursor-pointer hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
+					{!notDisable ? "Set new password" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
 				</button>
 				</div>
 			</div>

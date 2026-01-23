@@ -15,7 +15,7 @@ const page = () => {
 	const router = useRouter()
 	const [otp, setOtp] = useState(["", "", "", ""])
 	const refs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)]
-	let [finalCode, setFinalCode] = useState<string>("")
+	const [finalCode, setFinalCode] = useState<string>("")
 	const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
 	const [codeError, setcodeError] = useState<boolean>(false)
 	const [codeErrorMsg, setcodeErrorMsg] = useState<string>("")
@@ -51,14 +51,31 @@ const page = () => {
 			{
 				try
 				{
-					const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`, {headers: {Authorization: `Bearer ${token}`}})
+					let res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`, {headers: {Authorization: `Bearer ${token}`}})
 					if (res.status === 401)
 					{
 						router.replace('/')
 						return
 					}
-					const data = await res.json()
+					let data = await res.json()
 					setUser(data.user)
+					res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-account-verified`, {
+						method: 'POST',
+						headers: {'Content-Type': 'application/json'},
+						body: JSON.stringify({email: data.user.email})
+					})
+					data = await res.json()
+					if (Math.trunc(res.status / 100) == 4)
+					{
+						console.log(data)
+						router.replace('/')
+						return
+					}
+					if (data.is_verified)
+					{
+						router.replace('/')
+						return
+					}
 				}
 				catch (error)
 				{
@@ -76,7 +93,7 @@ const page = () => {
 	}, [])
 
 	const handleClick = async () => {
-		finalCode = finalCode.trim()
+		setFinalCode(finalCode.trim())
 		let hasError = false
 		setisDisabled(true)
 		if (finalCode === '' || finalCode.length !== 4)
@@ -117,6 +134,31 @@ const page = () => {
 		setisDisabled(false)
 	}
 
+	const handleResendingEmail = async () => {
+		setisDisabled(true)
+		try
+		{
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/resend-verification-email`, {
+				method: 'POST',
+				headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({email: user?.email})
+			})
+			const data = await res.json()
+			if (Math.trunc(res.status / 100) == 4)
+			{
+				setcodeError(true)
+				setcodeErrorMsg(data.error)
+				setisDisabled(false)
+				return
+			}
+		}
+		catch (error)
+		{
+			console.error("Error when resending verification email")
+		}
+		setisDisabled(false)
+	}
+
 	return (
 		<>
 			{waiting ? <span></span> : (
@@ -137,7 +179,7 @@ const page = () => {
 								))}
 							</div>
 							{codeError && <p className="text-sm text-[#ff3333] font-bold">* {codeErrorMsg}</p>}
-							<p className='text-sm text-gray-400'>Didn&apos;t receive the email?<span className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
+							<p onClick={handleResendingEmail} className='text-sm text-gray-400'>Didn&apos;t receive the email?<span className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
 							<button onClick={handleClick} disabled={disabled} 
 								className={`w-full cursor-pointer mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!disabled ? "from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500" : "from-orange-500/50 to-pink-400/50 hover:from-pink-400/50 hover:to-orange-500/50"} text-[#f1f7ed] font-medium transition-colors duration-300`}>
 								{!disabled ? "Submit" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}

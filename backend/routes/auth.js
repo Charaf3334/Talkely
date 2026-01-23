@@ -1,7 +1,7 @@
 import express from 'express'
 import pool from '../utils/db.js'
 import bcrypt from 'bcrypt'
-import { sendEmailToVerify } from '../utils/mailer.js'
+import { sendEmailToVerify, sendForgotPasswordEmail } from '../utils/mailer.js'
 import { OAuth2Client } from 'google-auth-library'
 import jwt from 'jsonwebtoken'
 import { verifyToken } from '../middlewares/mid_auth.js'
@@ -176,6 +176,34 @@ authRouter.post('/is-account-verified', async (req, res) => {
 	res.status(200).json({is_verified: result.rows[0].is_verified})
 })
 
+authRouter.post('/resend-verification-email', async (req, res) => {
+	if (!req.body)
+		return res.status(400).json({error: 'No body is provided'})
+	let {email} = req.body
+	if (!email)
+		return res.status(400).json({error: 'Email is missing'})
+	if (typeof(email) !== 'string')
+		return res.status(400).json({error: 'Invalid data type'})
+	email = email.trim()
+	if (!email)
+		return res.status(400).json({error: 'Email cannot be empty'})
+	if (!/^\S+@\S+\.\S+$/.test(email))
+		return res.status(403).json({error: 'Please enter a valid email address'})
+	const result = await pool.query('SELECT email, auth_provider, username, is_verified FROM users WHERE email = $1', [email])
+	if (result.rows.length === 0)
+		return res.status(403).json({error: 'There is no account linked to this email'})
+	if (result.rows[0].auth_provider === 'google')
+		return res.status(403).json({error: 'There is no account linked to this email'})
+	if (result.rows[0].is_verified)
+		return res.status(403).json({error: 'This account is already verified'})
+	const OTP = crypto.randomInt(1000, 10000).toString()
+	const hashedOTP = await bcrypt.hash(OTP, 10)
+	const OTPExpires = new Date(Date.now() + 5 * 60 * 1000)
+	await pool.query('UPDATE users SET otp = $1, otp_expires = $2 WHERE email = $3', [hashedOTP, OTPExpires, email])
+	await sendEmailToVerify(email, result.rows[0].username, OTP)
+	return res.status(200).json({result: 'Email sent successfully'})
+})
+
 authRouter.post('/forgot-password', async (req, res) => {
 	if (!req.body)
 		return res.status(400).json({error: 'No body is provided'})
@@ -200,16 +228,16 @@ authRouter.post('/forgot-password', async (req, res) => {
 			return res.status(400).json({error: 'Email cannot be empty'})
 		if (!/^\S+@\S+\.\S+$/.test(email))
 			return res.status(403).json({error: 'Please enter a valid email address'})
-		const result = await pool.query('SELECT email, auth_provider FROM users WHERE email = $1', [email])
+		const result = await pool.query('SELECT email, auth_provider, username FROM users WHERE email = $1', [email])
 		if (result.rows.length === 0)
-			return res.status(403).json({error: 'Invalid email'})
+			return res.status(403).json({error: "There is no account linked to this email"})
 		if (result.rows[0].auth_provider === 'google')
-			return res.status(403).json({error: 'Invalid email'})
+			return res.status(403).json({error: "There is no account linked to this email"})
 		const OTP = crypto.randomInt(1000, 10000).toString()
 		const hashedOTP = await bcrypt.hash(OTP, 10)
 		const OTPExpires = new Date(Date.now() + 5 * 60 * 1000)
-		await pool.query('UPDATE users SET otp = $1, otp_expires = $2, has_requested = $3 WHERE email = $4', [hashedOTP, OTPExpires, true , email])
-		// await sendForgotPasswordEmail(email, username, OTP)
+		await pool.query('UPDATE users SET otp = $1, otp_expires = $2, has_requested = $3 WHERE email = $4', [hashedOTP, OTPExpires, true, email])
+		await sendForgotPasswordEmail(email, result.rows[0].username, OTP)
 		return res.status(200).json({result: 'Email sent successfully'})
 	}
 	else if (step === 2)
@@ -236,7 +264,7 @@ authRouter.post('/forgot-password', async (req, res) => {
 			return res.status(403).json({error: 'OTP Expired'})
 		if (!isValid)
 			return res.status(403).json({error: 'Invalid OTP'})
-		await pool.query('UPDATE users SET otp = NULL, otp_expires = NULL, otp_password_status = $1 WHERE email = $2', [email, true])
+		await pool.query('UPDATE users SET otp = NULL, otp_expires = NULL, otp_password_status = $1 WHERE email = $2', [true, email])
 		return res.status(200).json({result: 'OTP is valid'})
 	}
 	else if (step === 3)
@@ -281,7 +309,7 @@ authRouter.post('/login', async (req, res) => {
 		return res.status(400).json({error: 'Fields cannot be empty'})
 	if (!/^\S+@\S+\.\S+$/.test(email))
 		return res.status(403).json({error: 'Please enter a valid email address'})
-	let result = await pool.query('SELECT username, email, password FROM users WHERE email = $1', [email])
+	const result = await pool.query('SELECT username, email, password FROM users WHERE email = $1', [email])
 	if (result.rows.length === 0)
 		return res.status(403).json({error: 'Invalid email or password'})
 	if (result.rows[0].password === null) // case where auth provider is google
@@ -296,5 +324,6 @@ authRouter.post('/login', async (req, res) => {
 authRouter.get('/me', verifyToken, (req, res) => {
     return res.status(200).json({user: req.user})
 })
+
 
 export default authRouter
