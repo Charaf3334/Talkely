@@ -6,7 +6,7 @@ export const useGoogleAuth = () => {
         try
         {
             setLoading(true)
-            const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/google`)
+            const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/google?action=login`)
             const {url} = await res.json()
             window.location.href = url
         }
@@ -16,5 +16,19 @@ export const useGoogleAuth = () => {
             setLoading(false)
         }
     }
-    return {loginWithGoogle, loading}
+	const signupWithGoogle = async () => {
+		try
+		{
+			setLoading(true)
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/google?action=signup`)
+			const {url} = await res.json()
+			window.location.href = url
+		}
+		catch (error)
+		{
+			console.error('Signup error:', error)
+			setLoading(false)
+		}
+	}
+    return {loginWithGoogle, signupWithGoogle, loading}
 }

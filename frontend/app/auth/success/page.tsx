@@ -12,17 +12,17 @@ const AuthSuccess = () => {
         if (token)
         {
             localStorage.setItem('token', token)
-            router.push('/chat')
+            router.replace('/chat')
         }
         else
         {
-            router.push('/')
+            router.replace('/')
         }
     }, [searchParams, router])
 
     return (
         <div className="flex items-center justify-center min-h-screen">
-            <p className="text-white">Logging you in...</p>
+            <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>
         </div>
     )
 }

@@ -13,16 +13,16 @@ const Page = () => {
   const [passFocused, setPassFocused] = useState<boolean>(false)
   const [typee, setType] = useState<string>('password')
   const [passwordStrength, setPasswordStrength] = useState<number>(0)
-  let [username, setUsername] = useState<string>("")
-  let [email, setEmail] = useState<string>("")
-  let [password, setPassword] = useState<string>("")
+  const [username, setUsername] = useState<string>("")
+  const [email, setEmail] = useState<string>("")
+  const [password, setPassword] = useState<string>("")
   const [usernameError, setUsernameError] = useState<boolean>(false)
   const [usernameErrorMsg, setUsernameErrorMsg] = useState<string>("")
   const [emailError, setEmailError] = useState<boolean>(false)
   const [emailErrorMsg, setemailErrorMsg] = useState<string>("")
   const [passwordError, setPasswordError] = useState<boolean>(false)
   const [passwordErrorMsg, setpasswordErrorMsg] = useState<string>("")
-  const {loginWithGoogle, loading} = useGoogleAuth()
+  const {signupWithGoogle, loading} = useGoogleAuth()
   const [waiting, setWaiting] = useState<boolean>(true)
   const [notDisable, setnotDisable] = useState<boolean>(false)
   const [sendEmail, setSendEmail] = useState<boolean>(false)
@@ -100,9 +100,9 @@ const Page = () => {
   }
 
   const handleSubmit = async () => {
-    username = username.trim()
-    email = email.trim()
-    password = password.trim()
+	setUsername(username.trim())
+	setEmail(email.trim())
+	setPassword(password.trim())
 	setnotDisable(true)
     if (username === '' || email === '' || password === '')
     {
@@ -316,7 +316,7 @@ const Page = () => {
 					<div className="flex-1 h-px bg-gray-700"></div>
 				</div>
 				<button 
-					onClick={loginWithGoogle}
+					onClick={signupWithGoogle}
 					disabled={loading}
 					className="w-full flex items-center justify-center gap-3 py-3 rounded-lg cursor-pointer bg-white/5 border border-gray-700 hover:bg-white/10 hover:border-gray-600 transition-all duration-300 group">
 					<BiLogoGoogle size={20} className="text-gray-400 group-hover:text-white transition-colors duration-300"/>
@@ -343,7 +343,7 @@ const Page = () => {
 				</div>
 				<div className='flex flex-col items-center gap-2'>
 					<h1 className='text-2xl font-semibold'>Almost there!</h1>
-					<p className='text-gray-400 text-sm text-center'>In order to verify your account, We've sent a link to <span className='font-bold'>{email}</span>.</p>
+					<p className='text-gray-400 text-sm text-center'>In order to verify your account, We&apos;ve sent a link to <span className='font-bold'>{email}</span>.</p>
 				</div>
 			</div>
 		  </>

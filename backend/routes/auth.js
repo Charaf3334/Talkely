@@ -14,12 +14,14 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID, process.env.
 const jwtSecret = process.env.JWT_SECRET
 
 authRouter.get('/google', (req, res) => {
+	const action = req.query.action
     const url = googleClient.generateAuthUrl({
         access_type: 'offline',
         scope: [
             'https://www.googleapis.com/auth/userinfo.profile',
             'https://www.googleapis.com/auth/userinfo.email'
-        ]
+        ],
+		state: action
     })
     return res.json({url})
 })
@@ -27,13 +29,13 @@ authRouter.get('/google', (req, res) => {
 authRouter.get('/google/callback', async (req, res) => {
     try
     {
-        const {code} = req.query
+        const {code, state} = req.query
+        const action = state
+        if (action !== 'signup' && action !== 'login')
+            throw new Error("Invalid action")
         const {tokens} = await googleClient.getToken(code)
         googleClient.setCredentials(tokens)
-        const ticket = await googleClient.verifyIdToken({
-            idToken: tokens.id_token,
-            audience: process.env.GOOGLE_CLIENT_ID
-        })
+        const ticket = await googleClient.verifyIdToken({idToken: tokens.id_token, audience: process.env.GOOGLE_CLIENT_ID})
         const payload = ticket.getPayload()
         const user = {
             id: payload.sub,
@@ -41,11 +43,41 @@ authRouter.get('/google/callback', async (req, res) => {
             username: payload.name,
             picture: payload.picture
         }
-        const token = jwt.sign(user, jwtSecret, {expiresIn: '1d'})
-        
-		// here add user to db
-        
-        res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
+        const result = await pool.query('SELECT email, username, avatar_url, auth_provider FROM users WHERE email = $1', [user.email])
+        if (action === 'signup')
+        {
+            if (result.rows.length)
+            {
+                if (result.rows[0].auth_provider === 'google')
+                {
+                    const token = jwt.sign({username: result.rows[0].username, email: result.rows[0].email, picture: result.rows[0].avatar_url}, jwtSecret, {expiresIn: '1d'})
+                    return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
+                }
+                else
+                    return res.redirect(`${process.env.FRONTEND_URL}/auth/error?message=account_exists`)
+            }
+            else
+            {
+                await pool.query('INSERT INTO users(username, email, google_id, is_verified, avatar_url, auth_provider) VALUES ($1, $2, $3, $4, $5, $6)', [user.username, user.email, user.id, true, user.picture, "google"])
+                const token = jwt.sign(user, jwtSecret, {expiresIn: '1d'})
+                return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
+            }
+        }
+        else
+        {
+            if (result.rows.length)
+            {
+                if (result.rows[0].auth_provider === 'google')
+                {
+                    const token = jwt.sign({username: result.rows[0].username, email: result.rows[0].email, picture: result.rows[0].avatar_url}, jwtSecret, {expiresIn: '1d'})
+                    return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
+                }
+                else
+                    return res.redirect(`${process.env.FRONTEND_URL}/auth/error?message=wrong_provider`)
+            }
+            else
+                return res.redirect(`${process.env.FRONTEND_URL}/auth/error?message=no_account`)
+        }
     }
     catch (error)
     {
@@ -60,6 +92,8 @@ authRouter.post('/signup', async (req, res) => {
 	let {username, email, password} = req.body
 	if (!username || !email || !password)
 		return res.status(400).json({error: 'Some fields are missing'})
+	if (typeof(username) !== 'string' || typeof(email) !== 'string' || typeof(password) !== 'string')
+		return res.status(400).json({error: 'Invalid data type'})
 	username = username.trim()
 	email = email.trim()
 	password = password.trim()
@@ -101,22 +135,24 @@ authRouter.post('/verify-account', async (req, res) => {
 	let {email, otp} = req.body
 	if (!email || !otp)
 		return res.status(400).json({error: 'Some fields are missing'})
+	if (typeof(email) !== 'string' || typeof(otp) !== 'string')
+		return res.status(400).json({error: 'Invalid data type'})
 	email = email.trim()
 	otp = otp.trim()
 	if (!email || !otp)
 		return res.status(400).json({error: 'Fields cannot be empty'})
 	if (!/^\S+@\S+\.\S+$/.test(email))
 		return res.status(403).json({error: 'Please enter a valid email address'})
-	if (otp.length !== 4)
+	if (otp.length !== 4 || !/^\d+$/.test(otp))
 		return res.status(403).json({error: 'OTP code is invalid'})
 	const result = await pool.query('SELECT otp, otp_expires FROM users WHERE email = $1', [email])
 	if (result.rows.length === 0)
-		return res.status(400).json({error: 'Invalid email or OTP'})
+		return res.status(403).json({error: 'Invalid email or OTP'})
 	if (new Date(result.rows[0].otp_expires) < new Date())
-		return res.status(400).json({error: 'OTP expired'})
+		return res.status(403).json({error: 'OTP expired'})
 	const isValid = await bcrypt.compare(otp, result.rows[0].otp)
 	if (!isValid)
-		return res.status(400).json({error: 'Invalid email or OTP'})
+		return res.status(403).json({error: 'Invalid email or OTP'})
 	await pool.query('UPDATE users SET is_verified = true, otp = NULL, otp_expires = NULL WHERE email = $1', [email])
 	res.status(200).json({result: 'Account verified successfully'})
 })
@@ -127,15 +163,134 @@ authRouter.post('/is-account-verified', async (req, res) => {
 	let {email} = req.body
 	if (!email)
 		return res.status(400).json({error: 'No email is provided'})
+	if (typeof(email) !== 'string')
+		return res.status(400).json({error: 'Invalid data type'})
 	email = email.trim()
 	if (!email)
-		return res.status(400).json({error: 'email cannot be empty'})
+		return res.status(400).json({error: 'Email cannot be empty'})
 	if (!/^\S+@\S+\.\S+$/.test(email))
 		return res.status(403).json({error: 'Please enter a valid email address'})
 	const result = await pool.query('SELECT is_verified FROM users WHERE email = $1', [email])
 	if (result.rows.length === 0)
-		return res.status(400).json({error: 'Invalid email'})
+		return res.status(403).json({error: 'Invalid email'})
 	res.status(200).json({is_verified: result.rows[0].is_verified})
+})
+
+authRouter.post('/forgot-password', async (req, res) => {
+	if (!req.body)
+		return res.status(400).json({error: 'No body is provided'})
+	let {email, otp, password, confirmedPassword, step} = req.body
+	if (!step)
+		return res.status(400).json({error: 'No step is provided'})
+	if (typeof(step) !== 'string')
+		return res.status(400).json({error: 'Invalid data type'})
+	if (!/^\d+$/.test(step))
+		return res.status(400).json({error: 'Invalid step'})
+	step = parseInt(step)
+	if (step < 1 || step > 3)
+		return res.status(400).json({error: 'Invalid step'})
+	if (step === 1)
+	{
+		if (!email)
+			return res.status(400).json({error: 'No email is provided'})
+		if (typeof(email) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		email = email.trim()
+		if (!email)
+			return res.status(400).json({error: 'Email cannot be empty'})
+		if (!/^\S+@\S+\.\S+$/.test(email))
+			return res.status(403).json({error: 'Please enter a valid email address'})
+		const result = await pool.query('SELECT email, auth_provider FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(403).json({error: 'Invalid email'})
+		if (result.rows[0].auth_provider === 'google')
+			return res.status(403).json({error: 'Invalid email'})
+		const OTP = crypto.randomInt(1000, 10000).toString()
+		const hashedOTP = await bcrypt.hash(OTP, 10)
+		const OTPExpires = new Date(Date.now() + 5 * 60 * 1000)
+		await pool.query('UPDATE users SET otp = $1, otp_expires = $2, has_requested = $3 WHERE email = $4', [hashedOTP, OTPExpires, true , email])
+		// await sendForgotPasswordEmail(email, username, OTP)
+		return res.status(200).json({result: 'Email sent successfully'})
+	}
+	else if (step === 2)
+	{
+		if (!otp || !email)
+			return res.status(400).json({error: 'Some fields are missing'})
+		if (typeof(otp) !== 'string' || typeof(email) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		otp = otp.trim()
+		email = email.trim()
+		if (!otp || !email)
+			return res.status(400).json({error: 'Some fields are empty'}) 
+		if (!/^\S+@\S+\.\S+$/.test(email))
+			return res.status(403).json({error: 'Please enter a valid email address'})
+		if (otp.length !== 4 || !/^\d+$/.test(otp))
+			return res.status(403).json({error: 'OTP code is invalid'})
+		const result = await pool.query('SELECT email, otp, otp_expires, has_requested FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(403).json({error: 'Invalid email'})
+		if (!result.rows[0].has_requested)
+			return res.status(403).json({error: 'You are not allowed to change your password'})
+		const isValid = await bcrypt.compare(otp, result.rows[0].otp)
+		if (new Date(result.rows[0].otp_expires) < new Date())
+			return res.status(403).json({error: 'OTP Expired'})
+		if (!isValid)
+			return res.status(403).json({error: 'Invalid OTP'})
+		await pool.query('UPDATE users SET otp = NULL, otp_expires = NULL, otp_password_status = $1 WHERE email = $2', [email, true])
+		return res.status(200).json({result: 'OTP is valid'})
+	}
+	else if (step === 3)
+	{
+		if (!email || !password || !confirmedPassword)
+			return res.status(400).json({error: 'Some fields are missing'})
+		if (typeof(email) !== 'string' || typeof(password) !== 'string' || typeof(confirmedPassword) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		email = email.trim()
+		password = password.trim()
+		confirmedPassword = confirmedPassword.trim()
+		if (!email || !password || !confirmedPassword)
+			return res.status(400).json({error: 'Some fields are empty'})
+		const result = await pool.query('SELECT email, has_requested, otp_password_status FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(403).json({error: 'Invalid email'})
+		if (!result.rows[0].has_requested)
+			return res.status(403).json({error: 'You are not allowed to change your password'})
+		if (!result.rows[0].otp_password_status)
+			return res.status(403).json({error: 'You are not allowed to change your password'})
+		if (!(password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^a-zA-Z0-9]/.test(password)))
+			return res.status(403).json({error: 'Your password is not strong'})
+		if (password !== confirmedPassword)
+			return res.status(403).json({error: "The two passwords don't match"})
+		const hashed = await bcrypt.hash(password, 10)
+		await pool.query('UPDATE users SET password = $1, has_requested = $2, otp_password_status = $3 WHERE email = $4', [hashed, false, false, email])
+		return res.status(200).json({result: 'Password updated successfully'})
+	}
+})
+
+authRouter.post('/login', async (req, res) => {
+	if (!req.body)
+		return res.status(400).json({error: 'No body is provided'})
+	let {email, password} = req.body
+	if (!email || !password)
+		return res.status(400).json({error: 'Some fields are empty'})
+	if (typeof(email) !== 'string' || typeof(password) !== 'string')
+		return res.status(400).json({error: 'Invalid data type'})
+	email = email.trim()
+	password = password.trim()
+	if (!email || !password)
+		return res.status(400).json({error: 'Fields cannot be empty'})
+	if (!/^\S+@\S+\.\S+$/.test(email))
+		return res.status(403).json({error: 'Please enter a valid email address'})
+	let result = await pool.query('SELECT username, email, password FROM users WHERE email = $1', [email])
+	if (result.rows.length === 0)
+		return res.status(403).json({error: 'Invalid email or password'})
+	if (result.rows[0].password === null) // case where auth provider is google
+		return res.status(403).json({error: 'Invalid email or password'})
+	const isValid = await bcrypt.compare(password, result.rows[0].password)
+	if (!isValid)
+		return res.status(403).json({error: 'Invalid email or password'})
+	const token = jwt.sign({username: result.rows[0].username, email: email}, jwtSecret, {expiresIn: '1d'})
+	res.status(200).json({result: 'User logged in!', token: token})
 })
 
 authRouter.get('/me', verifyToken, (req, res) => {

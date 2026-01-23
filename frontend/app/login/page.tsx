@@ -11,14 +11,15 @@ const Page = () => {
   const [emailFocused, setEmailFocused] = useState<boolean>(false)
   const [passFocused, setPassFocused] = useState<boolean>(false)
   const [typee, setType] = useState<string>('password')
-  let [email, setEmail] = useState<string>("")
+  const [email, setEmail] = useState<string>("")
   const [emailError, setemailError] = useState<boolean>(false)
   const [emailErrorMsg, setemailErrorMsg] = useState<string>("")
-  let [password, setPassword] = useState<string>("")
+  const [password, setPassword] = useState<string>("")
   const [passwordError, setpasswordError] = useState<boolean>(false)
   const [passwordErrorMsg, setpasswordErrorMsg] = useState<string>("")
   const {loginWithGoogle, loading} = useGoogleAuth()
   const [waiting, setWaiting] = useState<boolean>(true)
+  const [notDisable, setnotDisable] = useState<boolean>(false)
   const router = useRouter()
 
   useEffect(() => {
@@ -54,9 +55,10 @@ const Page = () => {
       setType('password')
   }
 
-  const handleSubmit = () => {
-    email = email.trim()
-    password = password.trim()
+  const handleSubmit = async () => {
+    setEmail(email.trim())
+    setPassword(password.trim())
+	setnotDisable(true)
     if (email === '' || password === '')
     {
       if (email === '')
@@ -87,6 +89,7 @@ const Page = () => {
     }
     else
     {
+	  let hasError = false
       setemailError(false)
       setemailErrorMsg("")
       setpasswordError(false)
@@ -95,9 +98,35 @@ const Page = () => {
       {
         setemailError(true)
         setemailErrorMsg("Please enter a valid email address")
+		hasError = true
       }
-      // here to handle submitting the log in form
+      if (!hasError)
+	  {
+		try
+		{
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/login`, {
+				method: 'POST',
+				headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({email: email, password: password})
+			})
+			const data = await res.json()
+			if (Math.trunc(res.status / 100) == 4)
+			{
+				setpasswordError(true)
+				setpasswordErrorMsg(data.error)
+				setnotDisable(false)
+				return
+			}
+			localStorage.setItem('token', data.token)
+			router.replace('/')
+		}
+		catch (error)
+		{
+			console.error("Error when sending user login information: " + error)
+		}
+	  }
     }
+	setnotDisable(false)
   }
 
   return (
@@ -151,8 +180,8 @@ const Page = () => {
             <span>
               <Link href={'/forgot-password'} className="text-gray-400 text-sm hover:underline cursor-pointer">Forgot Password?</Link>
             </span>
-            <button onClick={handleSubmit} className="py-3 rounded-lg bg-linear-to-r from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in">
-              Log In
+            <button onClick={handleSubmit} disabled={notDisable} className={`py-3 rounded-lg bg-linear-to-r ${!notDisable ? "from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500" : "from-orange-500/50 to-pink-400/50 font-semibold cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50"} transition-colors duration-300 ease-in`}>
+              {!notDisable ? "Log In" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
             </button>
           </div>
           <div className="flex items-center gap-3 my-6">
