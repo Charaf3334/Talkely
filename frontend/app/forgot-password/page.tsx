@@ -72,8 +72,21 @@ const Page = () => {
 	}
 
 	const handleKey = (e: KeyboardEvent<HTMLInputElement>, i: number) => {
-		if (e.key === "Backspace" && !otp[i] && i > 0)
+		if (e.key === "Backspace")
+		{
+			if (!otp[i] && i > 0)
+			{
+				const newOtp = [...otp]
+				newOtp[i - 1] = ""
+				setOtp(newOtp)
+				setFinalCode(newOtp.join(''))
+				refs[i - 1].current?.focus()
+			}
+		}
+		else if (e.key === 'ArrowLeft' && i > 0)
 			refs[i - 1].current?.focus()
+		else if (e.key === 'ArrowRight' && i < 3)
+			refs[i + 1].current?.focus()
 	}
 
 	const handleFocus = (i: number) => setFocusedIndex(i)
@@ -303,6 +316,27 @@ const Page = () => {
 		setnotDisable(false)
 	}
 
+	const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+		e.preventDefault()
+		const code = e.clipboardData.getData('text')
+		if (!code)
+			return
+		const newOtp = [...otp]
+		let lastIndex = -1
+		const digits = code.split('')
+		digits.forEach((digit, i) => {
+			if (i < 4 && /^\d$/.test(digit)) {
+				newOtp[i] = digit
+				lastIndex = i
+			}
+		})
+		setOtp(newOtp)
+		setFinalCode(newOtp.join(''))
+		const nextIndex = Math.min(lastIndex + 1, 3)
+		setFocusedIndex(nextIndex)
+		refs[nextIndex].current?.focus()
+	}
+
   return (
     <div className='flex items-center justify-center min-h-screen px-4 py-8 pt-16 md:pt-0 text-[#f1f7ed]'>
 		{waiting ? (
@@ -354,7 +388,7 @@ const Page = () => {
 				</div>
 				<div className='flex gap-2'>
 					{otp.map((value, i) => (
-					<input key={i} maxLength={1} ref={refs[i]} value={value} onChange={(e) => handleChange(e, i)} onKeyDown={(e) => handleKey(e, i)} onFocus={() => handleFocus(i)} onBlur={handleBlur} 
+					<input key={i} maxLength={1} ref={refs[i]} value={value} onPaste={handlePaste} onChange={(e) => handleChange(e, i)} onKeyDown={(e) => handleKey(e, i)} onFocus={() => handleFocus(i)} onBlur={handleBlur} 
 						className={`w-14 h-14 text-center text-2xl border rounded-2xl outline-none ${focusedIndex === i ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} transition-colors duration-300`}/>
 					))}
 				</div>

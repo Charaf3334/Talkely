@@ -26,7 +26,6 @@ const page = () => {
       {
         try
         {
-			console.log("here")
 			let res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`,
 				{headers: {Authorization: `Bearer ${token}`}})
 			if (res.status !== 200)
