@@ -6,8 +6,6 @@ import { OAuth2Client } from 'google-auth-library'
 import jwt from 'jsonwebtoken'
 import { verifyToken } from '../middlewares/mid_auth.js'
 import crypto from 'crypto'
-import Encrypt from '../utils/encrypt.js'
-import Decrypt from '../utils/decrypt.js'
 
 const authRouter = express.Router()
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, `${process.env.HOSTNAME}:${process.env.PORT}/auth/google/callback`)
@@ -232,7 +230,7 @@ authRouter.post('/forgot-password', async (req, res) => {
 		if (result.rows.length === 0)
 			return res.status(403).json({error: "There is no account linked to this email"})
 		if (result.rows[0].auth_provider === 'google')
-			return res.status(403).json({error: "There is no account linked to this email"})
+			return res.status(403).json({error: "Password reset is not available for this account"})
 		const OTP = crypto.randomInt(1000, 10000).toString()
 		const hashedOTP = await bcrypt.hash(OTP, 10)
 		const OTPExpires = new Date(Date.now() + 5 * 60 * 1000)

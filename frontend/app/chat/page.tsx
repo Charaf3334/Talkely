@@ -1,313 +1,579 @@
 'use client'
 
-import { useState, useEffect } from "react"
-import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiPaperclip, BiArrowBack, BiFolderPlus, BiInfoCircle, BiBlock, BiMinusCircle, BiTrash, BiExit, BiUserPlus  } from "react-icons/bi"
+import { useState, useEffect, useRef } from "react"
+import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiPaperclip, BiArrowBack, BiPlusCircle, BiSad } from "react-icons/bi"
 import { motion } from "motion/react"
 import Tooltip from "../Tooltip"
 import { useRouter } from "next/navigation"
+import { useSocket } from "@/hooks/useSocket"
+
+interface Message
+{
+	id: number
+	content: string
+	created_at: string
+	username: string
+	avatar_url: string | null
+	sender_id: number
+}
+
+interface Conversation 
+{
+	id: number
+	type: string
+	title: string | null
+	created_at: string
+	last_message: string | null
+	last_message_time: string | null
+	other_username?: string | null
+	other_avatar?: string | null
+}
+
+
+interface SearchUser
+{
+	username: string,
+	avatar_url: string | null
+	email?: string
+}
+
+interface CurrentUser
+{
+	username: string,
+	avatar_url: string | null,
+	email: string,
+	id: number
+}
 
 const Page = () => {
-  const [selectedChat, setSelectedChat] = useState<number | null>(null)
-  const [message, setMessage] = useState<string>("")
-  const [dropdown, setDropDown] = useState<boolean>(false)
-  const router = useRouter()
-  const [tokenChecked, setTokenChecked] = useState<boolean>(false)
+	const [selectedChat, setSelectedChat] = useState<number | null>(null)
+	const [message, setMessage] = useState<string>("")
+	const [dropdown, setDropDown] = useState<boolean>(false)
+	const [conversations, setConversations] = useState<Conversation[]>([])
+	const [messages, setMessages] = useState<Message[]>([])
+	const [search, setSearch] = useState<SearchUser[]>([])
+	const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
+	const [loading, setLoading] = useState<boolean>(true)
+	const router = useRouter()
+	const [tokenChecked, setTokenChecked] = useState<boolean>(false)
+	const socket = useSocket()
+	const messagesEndRef = useRef<HTMLDivElement>(null)
+	const [inputSearch, setInputSearch] = useState<string>('')
+	const [clickedInput, setClickedInput] = useState<boolean>(false)
+	const [errorSearchAvatar, setErrorSearchAvatar] = useState<{[key: string]: boolean}>({})
+	const [errorConvAvatars, setErrorConvAvatars] = useState<{[key: number]: boolean}>({})
+	const [errorConvoAvatar, setErrorConvoAvatar] = useState<boolean>(false)
+	const [convoTitle, setConvoTitle] = useState<string | null>('')
+	const [convoAvatarUrl, setConvoAvatarUrl] = useState<string | null>(null)
 
-  useEffect(() => {
-    const checkToken = async () => {
-      const token = localStorage.getItem('token')
-      if (!token)
-          router.replace('/login')
-      else
-      {
-        try
-        {
-          const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`, 
-            {headers: {Authorization: `Bearer ${token}`}})
-          if (res.status !== 200)
-            throw new Error()
-		  let data = await res.json()
-		  const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-account-verified`, {
-			method: 'POST',
-			headers: {'Content-Type': 'application/json'},
-			body: JSON.stringify({email: data.user.email})
-		  })
-		  data = await result.json()
-		  if (res.status !== 200)
-			throw new Error()
-		  if (!data.is_verified)
-			throw new Error()
-		  setTokenChecked(true)
-        }
-        catch (error)
-        {
-          setTokenChecked(false)
-          router.replace('/login')
-        }
-      }
-    }
-    checkToken()
-  }, [router])
+	useEffect(() => {
+		messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})
+	}, [messages])
 
-  const conversations = [
-    { id: 1, name: "Charafeddine", lastMsg: "See you tomorrow!", time: "2m ago", unread: 2, avatar: "C", online: true , isGroup: false},
-    { id: 2, name: "Webserv", lastMsg: "l3z", time: "1h ago", unread: 0, avatar: "W", online: false, isGroup: true }
-  ]
+	useEffect(() => {
+		if (!socket)
+			return
 
-  const messages = [
-    { id: 1, conversation_id: 1, sender: "Charafeddine", content: "Hey! How are you doing?", time: "10:30 AM", isMine: false },
-    { id: 2, conversation_id: 1, sender: "You", content: "I'm good! Just working on a new project", time: "10:32 AM", isMine: true },
-    { id: 3, conversation_id: 1, sender: "Charafeddine", content: "That sounds exciting! What kind of project?", time: "10:33 AM", isMine: false },
-    { id: 4, conversation_id: 1, sender: "You", content: "Building a chat application with Next.js", time: "10:35 AM", isMine: true },
-    { id: 5, conversation_id: 1, sender: "Charafeddine", content: "See you tomorrow!", time: "10:40 AM", isMine: false },
-    { id: 6, conversation_id: 2, sender: "ZGuellouch", content: "Drari, fen wslat webserv", time: "9:23 AM", isMine: false },
-    { id: 7, conversation_id: 2, sender: "You", content: "9rbna nsaliw server abro", time: "10:32 AM", isMine: true },
-    { id: 8, conversation_id: 2, sender: "TIbariken", content: "ah, w 7ta post rah sf tsalat", time: "11:02 AM", isMine: false },
-    { id: 9, conversation_id: 2, sender: "You", content: "nadi akhay taoufiq nta li kayn", time: "11:03 AM", isMine: true },
-    { id: 10, conversation_id: 2, sender: "TIbariken", content: "l3z", time: "11:28 AM", isMine: false },
-  ]
+		const handleNewMessage = (data: any) => {
+			const isMine = data.senderEmail === currentUser?.email
+			setConversations(prev => {
+				const updated = prev.map(conv => conv.id === data.conversationId ? {...conv, last_message: data.content, last_message_time: data.createdAt} : conv)
+				return [...updated].sort((a, b) => new Date(b.last_message_time || 0).getTime() - new Date(a.last_message_time || 0).getTime())
+			})
+			setMessages(prev => {
+				if (data.conversationId !== selectedChat || isMine) 
+					return prev
+				return [...prev, {
+					id: data.id,
+					content: data.content,
+					created_at: data.createdAt,
+					username: data.sender,
+					avatar_url: data.avatar_url || null,
+					sender_id: data.sender_id
+				}]
+			})
+		}
+		socket.on('new_message', handleNewMessage)
+		return () => {
+			socket.off('new_message', handleNewMessage)
+		}
+	}, [socket, currentUser, selectedChat])
 
-  const getAvatarText = (conv_id: number) => {
-    const conv = conversations.find(convo => convo.id === conv_id)
-    if (!conv)
-      return null
-    let name = conv.name
-    const arr = name.split(' ')
-    name = (arr.length > 1 ? arr[0][0] + arr[1][0] : arr[0][0])
-    return name
-  }
+	useEffect(() => {
+		const checkToken = async () => {
+			const token = localStorage.getItem('token')
+			if (!token)
+			{
+				router.replace('/login')
+				return
+			}
+			try
+			{
+				const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`, {headers: {Authorization: `Bearer ${token}`}})
+				if (res.status !== 200)
+					throw new Error()
+				const data = await res.json()
+				const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-account-verified`, {
+					method: 'POST',
+					headers: {'Content-Type': 'application/json'},
+					body: JSON.stringify({email: data.user.email})
+				})
+				const verifyData = await result.json()
+				if (result.status !== 200) 
+					throw new Error()
+				if (!verifyData.is_verified)
+					throw new Error()
+				setCurrentUser({
+					id: data.user.id,
+					username: data.user.username,
+					email: data.user.email,
+					avatar_url: data.user.avatar_url || null
+				})
+				setTokenChecked(true)
+				await loadConversations()
+			}
+			catch (error)
+			{
+				setTokenChecked(false)
+				router.replace('/login')
+			}
+		}
+		checkToken()
+		const interval = setInterval(checkToken, 200)
+		return () => clearInterval(interval)
+	}, [])
 
-  const getName = (conv_id: number) => {
-    const conv = conversations.find(convo => convo.id === conv_id)
-    if (!conv)
-      return null
-    return conv.name
-  }
+	const loadConversations = async () => {
+		const token = localStorage.getItem('token')
+		if (!token)
+			return
+		try
+		{
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/conversations`, {headers: {Authorization: `Bearer ${token}`}})
+			if (res.status === 200)
+			{
+				const data = await res.json()
+				setConversations(data.conversations)
+			}
+		}
+		catch (error)
+		{
+			console.error('Failed to load conversations:', error)
+		}
+		finally
+		{
+			setLoading(false)
+		}
+	}
 
-  const getStatus = (conv_id: number) => {
-    const conv = conversations.find(convo => convo.id === conv_id)
-    if (!conv)
-      return null
-    if (!conv.isGroup)
-      return conv.online ? "Online" : "Offline"
-    const names: string[] = ["You"]
-    messages.forEach(msg => {
-      if (msg.conversation_id === conv_id && !names.includes(msg.sender))
-        names.push(msg.sender)
-    })
-    let result = ''
-    for (let i = 0; i < names.length; i++)
-      result += (i == names.length - 1 ? "and " + names[i] : names[i] + ", ")
-    return result
-  }
-  
-  const getIsGroup = (conv_id: number) => {
-    const conv = conversations.find(convo => convo.id === conv_id)
-    if (!conv)
-      return null
-    return conv.isGroup
-  }
+	const loadConversationDetails = async (conversationId: number) => {
+		if (!currentUser) 
+			return
+		const token = localStorage.getItem('token')
+		if (!token)
+			return
+		const conv = conversations.find(c => c.id === conversationId)
+		if (!conv) 
+			return
+		try
+		{
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/members?conversationID=${conversationId}`, {headers: { Authorization: `Bearer ${token}`}})
+			if (res.status === 200)
+			{
+				const data: { members: SearchUser[] } = await res.json()
+				const otherUser = data.members.find(m => m.username !== currentUser.username)
+				if (otherUser)
+				{
+					setConvoTitle(otherUser.username)
+					setConvoAvatarUrl(otherUser.avatar_url)
+					setErrorConvoAvatar(false)
+				}
+			}
+		}
+		catch (error)
+		{
+			console.error('Failed to load conversation details:', error)
+		}
+	}
 
-  const getIsOnline = (conv_id: number) => {
-    const conv = conversations.find(convo => convo.id === conv_id)
-    if (!conv)
-      return null
-    return conv.online
-  }
+	const loadMessages = async (conversationId: number) => {
+		const token = localStorage.getItem('token')
+		if (!token)
+			return
+		try
+		{
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/conversations/${conversationId}/messages?conversationID=${conversationId}`, {headers: {Authorization: `Bearer ${token}`}})
+			if (res.status === 200)
+			{
+				const data = await res.json()
+				setMessages(data.messages)
+			}
+		}
+		catch (error)
+		{
+			console.error('Failed to load messages:', error)
+		}
+	}
 
-  const handleCloseChat = () => {
-    setSelectedChat(null)
-    setDropDown(false)
-  }
+	const sendMessage = async () => {
+		if (!message.trim() || !selectedChat) 
+			return
+		const token = localStorage.getItem('token')
+		if (!token)
+			return
+		const messageContent = message.trim()
+		setMessage('')
+		try
+		{
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/messages`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					Authorization: `Bearer ${token}`
+				},
+				body: JSON.stringify({
+					convID: selectedChat,
+					content: messageContent
+				})
+			})
+			if (res.status === 201)
+			{
+				const data = await res.json()
+				const newMessage: Message = {
+					id: data.message.id,
+					content: data.message.content,
+					created_at: data.message.created_at,
+					username: currentUser?.username || '',
+					avatar_url: currentUser?.avatar_url || null,
+					sender_id: currentUser?.id || 0
+				}
+				setMessages(prev => [...prev, newMessage])
+				setConversations(prev => prev.map(conv => (
+					conv.id === selectedChat ? {...conv, last_message: data.message.content, last_message_time: data.message.created_at} : conv
+				)))
+				if (socket)
+				{
+					socket.emit('send_message', {
+						id: data.message.id,
+						conversationId: selectedChat,
+						content: data.message.content,
+						sender: currentUser?.username,
+						senderEmail: currentUser?.email,
+						sender_id: currentUser?.id,
+						avatar_url: currentUser?.avatar_url,
+						createdAt: data.message.created_at
+					})
+				}
+				else
+					setMessage(messageContent)
+			}
+		}
+		catch (error)
+		{
+			setMessage(messageContent)
+		}
+	}
 
-  const handleChangingConversation = (conv_id: number) => {
-    setSelectedChat(conv_id)
-    setDropDown(false)
-  }
+	const handleCloseChat = () => {
+		if (socket && selectedChat)
+			socket.emit('leave_conversation', selectedChat)
+		setSelectedChat(null)
+		setMessages([])
+		setDropDown(false)
+		setConvoTitle('')
+		setConvoAvatarUrl(null)
+		setErrorConvoAvatar(false)
+	}
 
-  return (
-    <motion.div className='flex h-screen pt-16 overflow-hidden'>
-      {!tokenChecked 
-      ? (
-        <div className="flex flex-1 justify-center items-center">
-          <div className="w-8 h-8 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div>
-        </div>
-      )
-      : <>
-      <div className={`${selectedChat ? 'hidden md:flex' : 'flex'} w-full md:w-80 border-r border-[#f1f7ed]/20 backdrop-blur-md flex-col`}>
-        <div className='p-4 border-b border-[#f1f7ed]/20'>
-          <div className="flex items-center justify-between">
-            <div className='w-full flex items-center bg-white/5 border border-gray-700 rounded-lg px-3 py-2'>
-              <BiSearch size={20} className='text-gray-500 mr-2'/>
-              <input 
-                type="text" 
-                placeholder='Find people...'
-                className='bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500'/>
-            </div>
-            <Tooltip text="Create new group">
-              <button className="cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300">
-                <BiFolderPlus size={20} className="ml-2 mt-1" />
-              </button>
-            </Tooltip>
-          </div>
-        </div>
-        <div className='flex-1 overflow-y-auto'>
-          {conversations.map((conv) => (
-            <div 
-              key={conv.id}
-              onClick={() => handleChangingConversation(conv.id)}
-              className={`p-4 cursor-pointer transition-all duration-300 border-b border-[#f1f7ed]/10 hover:bg-white/5 ${selectedChat === conv.id ? 'bg-white/10 border-l-4 border-l-orange-500' : ''}`}>
-              <div className='flex items-center gap-3'>
-                <div className='relative'>
-                  <div className='w-12 h-12 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold'>
-                    {conv.avatar}
-                  </div>
-                  {conv.online && <div className='absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-gray-900 rounded-full'></div>}
-                </div>
-                <div className='flex-1 min-w-0'>
-                  <div className='flex justify-between items-center mb-1'>
-                    <h3 className='text-[#f1f7ed] font-semibold truncate'>{conv.name}</h3>
-                    <span className='text-xs text-gray-500'>{conv.time}</span>
-                  </div>
-                  <p className='text-sm text-gray-400 truncate'>{conv.lastMsg}</p>
-                </div>
-                {conv.unread > 0 && (
-                  <div className='w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center text-white text-xs font-bold'>
-                    {conv.unread}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+	const handleChangingConversation = async (conv_id: number) => {
+		if (socket)
+		{
+			if (selectedChat)
+				socket.emit('leave_conversation', selectedChat)
+			socket.emit('join_conversation', conv_id)
+		}
+		setSelectedChat(conv_id)
+		setDropDown(false)
+		await loadMessages(conv_id)
+		await loadConversationDetails(conv_id)
+	}
 
-      {/* Chat Area */}
-      <div className={`${selectedChat ? 'flex' : 'hidden md:flex'} flex-1 flex-col `}>
-        {selectedChat 
-        ? (
-          <>
-            {/* Chat Header */}
-            <div className='p-[17px] border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between relative z-10'>
-              <div className='flex items-center gap-3'>
-                <button 
-                  onClick={() => setSelectedChat(null)}
-                  className='md:hidden p-2 hover:bg-white/5 rounded-lg transition-colors duration-300'>
-                  <BiArrowBack size={24} className='text-gray-400'/>
-                </button>
-                <div className='relative'>
-                  <div className='w-10 h-10 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold'>
-                    {getAvatarText(selectedChat)}
-                  </div>
-                  {(!getIsGroup(selectedChat) && getIsOnline(selectedChat)) && <div className='absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-gray-900 rounded-full'></div>}
-                </div>
-                <div>
-                  <h2 className='text-[#f1f7ed] font-semibold'>{getName(selectedChat)}</h2>
-                  <p className='text-xs text-gray-400'>{getStatus(selectedChat)}</p>
-                </div>
-              </div>
-              <div className="relative">
-                <button className='p-2 cursor-pointer hover:bg-white/5 rounded-lg transition-colors duration-300' onClick={() => setDropDown(!dropdown)}>
-                  <BiDotsVerticalRounded size={24} className='text-gray-400'/>
-                </button>
-                {dropdown && (
-                  <div className="absolute top-full right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-lg p-2 z-50">
-                    <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
-                      <div className='w-full p-2'>{(getIsGroup(selectedChat) ? "Group info" : "Contact info")}</div>
-                      <BiInfoCircle size={24} className='hover:text-white mr-2'/>
-                    </div>
-                    {/* should also check if its an admin not a member */}
-                    {getIsGroup(selectedChat) && (
-                      <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
-                        <div className='w-full p-2'>Add people</div>
-                        <BiUserPlus size={24} className='hover:text-white mr-2'/>
-                      </div>
-                    )}
-                    <div onClick={handleCloseChat} className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
-                      <div className='w-full p-2'>Close chat</div>
-                      <BiMessageAltX size={24} className='hover:text-white mr-2'/>
-                    </div>
-                    <div className="flex-1 h-px bg-gray-700 mt-2 mb-2"></div>
-                    {!getIsGroup(selectedChat) 
-                    ? (
-                      <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white rounded-lg'>
-                        <div className='w-full p-2'>Block</div>
-                        <BiBlock size={24} className='hover:text-white mr-2'/>
-                      </div>
-                    )
-                    :
-                      <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white rounded-lg'>
-                        <div className='w-full p-2'>Exit group</div>
-                        <BiExit size={24} className='hover:text-white mr-2'/>
-                      </div>
-                    }
-                    <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white rounded-lg'>
-                      <div className='w-full p-2'>Clear chat</div>
-                      <BiMinusCircle size={24} className='hover:text-white mr-2'/>
-                    </div>
-                    <div className='cursor-pointer flex items-center text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white rounded-lg'>
-                      <div className='w-full p-2'>Delete chat</div>
-                      <BiTrash size={24} className='hover:text-white mr-2'/>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+	const getAvatarText = (title?: string | null) => {
+		if (title)
+		{
+			const arr = title.split(' ')
+			return arr.length > 1 ? arr[0][0].toUpperCase() + arr[1][0].toUpperCase() : arr[0][0].toUpperCase()
+		}
+		return 'DM'
+	}
 
-            {/* Messages */}
-            <div className='flex-1 overflow-y-auto p-4 space-y-4 backdrop-blur-xl'>
-            {messages.map((msg) => {
-              if (msg.conversation_id === selectedChat) {
-                return (
-                  <div key={msg.id} className={`flex ${msg.isMine ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[85%] md:max-w-md ${msg.isMine ? 'bg-linear-to-r from-orange-500 to-pink-400' : 'bg-white/10 backdrop-blur-md'} rounded-2xl px-4 py-2 shadow-lg`}>
-                      {!msg.isMine && <p className='text-xs text-gray-300 mb-1'>{msg.sender}</p>}
-                      <p className='text-[#f1f7ed] wrap-break-word'>{msg.content}</p>
-                      <p className='text-xs text-gray-300 mt-1 text-right'>{msg.time}</p>
-                    </div>
-                  </div>
-                );
-              }
-              return null; // if the condition fails, render nothing
-            })}
-            </div>
+	useEffect(() => {
+		const id = setTimeout(async () => {
+			const token = localStorage.getItem('token')
+			if (!token)
+				return
+			const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/search?username=${inputSearch}`, {headers: {Authorization: `Bearer ${token}`}})
+			const data: {users: SearchUser[]} = await result.json()
+			if (result.status === 200)
+			{
+				const users = data.users.filter(user => user.username !== currentUser?.username)
+				setSearch(users)
+				setErrorSearchAvatar({})
+			}
+			else if (result.status !== 500)
+				setSearch([])
+		}, 500)
+		return () => clearTimeout(id)
+	}, [inputSearch])
 
-            {/* Message Input */}
-            <div className='p-3 md:p-4 border-t border-[#f1f7ed]/20 backdrop-blur-md'>
-              <div className='flex items-center gap-2 md:gap-3 bg-white/5 border border-gray-700 rounded-lg px-3 md:px-4 py-2 md:py-3'>
-                <Tooltip text="Attachments">
-                  <button className='cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300'>
-                    <BiPaperclip size={20} className='md:w-6 md:h-6'/>
-                  </button>
-                </Tooltip>
-                <input 
-                  type="text"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder='Type a message...'
-                  className='flex-1 bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500 text-sm md:text-base'/>
-                <button className='cursor-pointer p-2 rounded-lg bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-all duration-300'>
-                  <BiSend size={18} className='text-white md:w-5 md:h-5'/>
-                </button>
-              </div>
-            </div>
-          </>
-        ) 
-        : (
-          <div className='flex-1 flex items-center justify-center backdrop-blur-xl'>
-            <div className='text-center'>
-              <div className='w-24 h-24 mx-auto rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center mb-4'>
-                <BiSearch size={48} className='text-white'/>
-              </div>
-              <h3 className='text-2xl text-[#f1f7ed] font-bold mb-2'>Select a conversation</h3>
-              <p className='text-gray-400'>Choose a chat from the sidebar to start messaging</p>
-            </div>
-          </div>
-        )}
-      </div>
-      </>}
-    </motion.div>
-  )
+	const handleNewChat = async (type: string, email?: string) => {
+		const token = localStorage.getItem('token')
+		if (!token)
+			return
+		if (type === 'dm')
+		{
+			const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/conversations/dm`, {
+				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${token}`,
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({otherUserEmail: email})
+			})
+			const data = await result.json()
+			if (result.status === 201)
+			{
+				setMessages([])
+				await loadConversations()
+				if (socket)
+					socket.emit('join_conversation', data.convID)
+				setSelectedChat(data.convID)
+				await loadMessages(data.convID)
+				await loadConversationDetails(data.convID)
+				setInputSearch('')
+				setClickedInput(false)
+			}
+			if (result.status === 200 && data.message === 'DM already exists')
+			{
+				setSelectedChat(data.convID)
+				await loadMessages(data.convID)
+				await loadConversationDetails(data.convID)
+				setInputSearch('')
+				setClickedInput(false)
+			}
+				
+		}
+	}
+
+	const handleSearchAvatarError = (username: string) => {
+		setErrorSearchAvatar(prev => ({...prev, [username]: true}))
+	}
+
+	const handleConvAvatarError = (convId: number) => {
+		setErrorConvAvatars(prev => ({...prev, [convId]: true}))
+	}
+
+	const handleConvoAvatarError = () => {
+		setErrorConvoAvatar(true)
+	}
+
+	return (
+		<motion.div className='flex h-screen pt-16 overflow-hidden bg-transparent'>
+		{!tokenChecked ? (
+			<div className="flex flex-1 justify-center items-center">
+				<div className="w-8 h-8 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div>
+			</div>
+		) : (
+			<>
+			<div className={`${selectedChat ? 'hidden md:flex' : 'flex'} w-full md:w-80 border-r border-[#f1f7ed]/20 backdrop-blur-md flex-col`}>
+				<div className='p-4 border-b border-[#f1f7ed]/20'>
+					<div className="flex items-center justify-between gap-2">
+						<div className='flex-1 flex items-center bg-white/5 border border-gray-700 rounded-lg px-3 py-2 relative'>
+							<input type="text" value={inputSearch} onChange={(e) => setInputSearch(e.target.value)} onFocus={() => setClickedInput(true)} onBlur={() => setClickedInput(false)}
+								placeholder='Find people to chat...' className='w-full bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500 px-1'/>
+							<BiSearch size={20} className='text-gray-500'/>
+							{(clickedInput && inputSearch) && (
+								search.length > 0 ? (
+									<div className="absolute top-full z-10 left-0 mt-2 w-full bg-[#030717] border border-gray-700 rounded-2xl shadow-lg text-white max-h-64 overflow-y-auto">
+										<ul className="">
+											{search.map((user, i) => (
+												<div key={i} onMouseDown={() => handleNewChat('dm', user.email)} className="flex justify-center items-center hover:bg-white/10 px-2 py-3 gap-x-3 hover:rounded-2xl cursor-pointer">
+													{!errorSearchAvatar[user.username] && user.avatar_url 
+														? (<img src={user.avatar_url} onError={() => handleSearchAvatarError(user.username)} className="ml-2 w-10 h-8 bg-white/40 rounded-full"/>) 
+														: (
+															<div className="ml-2 w-10 h-8 bg-linear-to-r from-orange-500 to-pink-400 rounded-full flex justify-center items-center">
+																<p className="text-center">{getAvatarText(user.username)}</p>
+															</div>
+													)}
+													<div className="w-full">
+														<li className="">{user.username}</li>
+														<span className="text-xs font-light text-white/40">@{user.username}</span>
+													</div>
+												</div>
+											))}
+										</ul>
+									</div>
+								)
+								: (
+									<div className="absolute z-10 top-full left-0 mt-2 w-full bg-[#030717] border border-gray-700 rounded-2xl shadow-lg text-white">
+										<div className="text-center flex items-center justify-center">
+											<p className="p-2">No user found</p>
+											<BiSad size={20} />
+										</div>
+									</div>
+								)
+							)}
+						</div>
+						<Tooltip text="Create new group">
+							<button className="cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300 p-2">
+								<BiPlusCircle size={22} />
+							</button>
+						</Tooltip>
+					</div>
+				</div>
+				<div className='flex-1 overflow-y-auto'>
+				{loading ? (
+					<div className="flex justify-center items-center h-32">
+						<div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div>
+					</div>
+				) : conversations.length === 0 ? (
+					<div className="text-center p-8 text-gray-400">
+						<p className="text-lg">No conversations yet</p>
+						<p className="text-sm mt-2">Start a new chat to begin messaging</p>
+					</div>
+				) : (
+					conversations.map((conv) => (
+						<div key={conv.id} onClick={() => handleChangingConversation(conv.id)}
+							className={`p-4 cursor-pointer transition-all duration-300 border-b border-[#f1f7ed]/10 hover:bg-white/5 ${selectedChat === conv.id ? 'bg-white/10 border-l-4 border-l-orange-500' : ''}`}>
+							<div className='flex items-center gap-3'>
+								<div className='relative'>
+									<div className='w-12 h-12 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold text-lg shadow-lg'>
+										{!errorConvAvatars[conv.id] && conv.other_avatar ? <img src={conv.other_avatar} onError={() => handleConvAvatarError(conv.id)} className="w-12 h-12 rounded-full object-cover"/> : getAvatarText(conv.other_username)}
+									</div>
+								</div>
+								<div className='flex-1 min-w-0'>
+									<div className='flex justify-between items-center mb-1'>
+										<h3 className='text-[#f1f7ed] font-semibold truncate'>
+											{conv.other_username}
+										</h3>
+										<span className='text-xs text-gray-500'>
+											{conv.last_message_time ? (new Date(conv.last_message_time).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})) : ''}
+										</span>
+									</div>
+									<p className='text-sm text-gray-400 truncate'>
+										{conv.last_message || 'No messages yet'}
+									</p>
+								</div>
+							</div>
+						</div>
+					))
+				)}
+				</div>
+			</div>
+			<div className={`${selectedChat ? 'flex' : 'hidden md:flex'} flex-1 flex-col`}>
+				{selectedChat 
+				? (
+				<>
+					<div className='p-4 border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between relative z-10'>
+						<div className='flex items-center gap-3'>
+							<button onClick={handleCloseChat} className='md:hidden p-2 hover:bg-white/5 rounded-lg transition-colors duration-300'>
+								<BiArrowBack size={24} className='text-gray-400' />
+							</button>
+							<div className='relative'>
+								{!errorConvoAvatar && convoAvatarUrl  ? (
+									<img src={convoAvatarUrl } onError={handleConvoAvatarError} alt="tswira" className="w-10 h-10 rounded-full" />
+								) : (
+									<div className='w-10 h-10 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold shadow-lg'>
+										{getAvatarText(convoTitle)}
+									</div>
+								)}
+							</div>
+							<div>
+								<h2 className='text-[#f1f7ed] font-semibold text-lg'>
+									{convoTitle}
+								</h2>
+								<p className='text-xs text-gray-400'>Online</p>
+							</div>
+						</div>
+						<div className="relative">
+							<button className='p-2 cursor-pointer hover:bg-white/5 rounded-lg transition-colors duration-300' onClick={() => setDropDown(!dropdown)}>
+								<BiDotsVerticalRounded size={24} className='text-gray-400' />
+							</button>
+							{dropdown && (
+								<div className="absolute top-full right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-xl overflow-hidden z-50">
+									<div onClick={handleCloseChat} className='cursor-pointer flex items-center justify-between text-sm text-neutral-200 hover:bg-white/10 hover:text-white transition-colors p-3'>
+										<span>Close chat</span>
+										<BiMessageAltX size={20} />
+									</div>
+								</div>
+							)}
+						</div>
+					</div>
+					<div className='flex-1 overflow-y-auto p-4 space-y-3 backdrop-blur-xl'>
+						{messages.length === 0 
+						? (
+							<div className="flex items-center justify-center h-full">
+								<div className="text-center text-gray-400">
+									<p className="text-lg">No messages yet</p>
+									<p className="text-sm mt-2">Send a message to start the conversation</p>
+								</div>
+							</div>
+						) 
+						: (
+							messages.map((msg) => {
+								const isMine = currentUser && msg.username === currentUser.username
+								return (
+									<div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'} animate-fadeIn`}>
+										<div className={`max-w-[85%] md:max-w-md ${isMine ? 'bg-linear-to-r from-orange-500 to-pink-400' : 'bg-white/10 backdrop-blur-md border border-white/5'} rounded-2xl px-4 py-2 shadow-lg`}>
+											{!isMine && <p className='text-xs text-gray-300 mb-1 font-medium'>{msg.username}</p>}
+											<p className='text-[#f1f7ed] wrap-break-word'>{msg.content}</p>
+											<p className='text-xs text-gray-300 mt-1 text-right opacity-75'>{new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</p>
+										</div>
+									</div>
+							)})
+						)}
+						<div ref={messagesEndRef} />
+					</div>
+					<div className='p-3 md:p-4 border-t border-[#f1f7ed]/20 backdrop-blur-md'>
+						<div className='flex items-center gap-2 md:gap-3 bg-white/5 border border-gray-700 rounded-xl px-3 md:px-4 py-2 md:py-3 focus-within:border-orange-500/50 transition-colors'>
+							<Tooltip text="Attachments">
+								<button className='cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300'>
+									<BiPaperclip size={20} className='md:w-6 md:h-6' />
+								</button>
+							</Tooltip>
+							<input type="text" value={message} onChange={(e) => setMessage(e.target.value)} placeholder='Type a message...' className='flex-1 bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500 text-sm md:text-base'
+								onKeyDown={(e) => {
+									if (e.key === 'Enter' && !e.shiftKey)
+									{
+										e.preventDefault()
+										sendMessage()
+									}
+							}}/>
+							<button onClick={sendMessage} disabled={!message.trim()}
+								className={`cursor-pointer p-2 rounded-lg transition-all duration-300 ${message.trim() ? 'bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 shadow-lg hover:shadow-orange-500/50' : 'bg-gray-600 cursor-not-allowed opacity-50'}`}>
+								<BiSend size={18} className='text-white md:w-5 md:h-5' />
+							</button>
+						</div>
+					</div>
+				</>
+				) 
+				: 
+				(
+					<div className='flex-1 flex items-center justify-center backdrop-blur-xl'>
+						<div className='text-center'>
+							<div className='w-24 h-24 mx-auto rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center mb-6 shadow-2xl shadow-orange-500/30'>
+								<BiSearch size={48} className='text-white' />
+							</div>
+							<h3 className='text-2xl text-[#f1f7ed] font-bold mb-2'>Select a conversation</h3>
+							<p className='text-gray-400'>Choose a chat from the sidebar to start messaging</p>
+						</div>
+					</div>
+				)}
+			</div>
+			</>
+		)}
+		</motion.div>
+	)
 }
 
 export default Page

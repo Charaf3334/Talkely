@@ -177,20 +177,6 @@ const page = () => {
 						</div>
 					</Link>
 				</motion.div>
-				<motion.div 
-					className="mt-16 flex flex-col items-center gap-4 text-[#f1f7ed]/50 text-sm relative z-10"
-						initial={{opacity: 0}} animate={{opacity: 1}} transition={{duration: 0.8, delay: 1}}>
-					<div className="flex items-center gap-6 text-center">
-						<div className="flex items-center gap-2">
-							<div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-							<span>Online</span>
-						</div>
-						<div className="w-px h-4 bg-[#f1f7ed]/20"></div>
-						<span>Real-time messaging</span>
-						<div className="w-px h-4 bg-[#f1f7ed]/20"></div>
-						<span>Secure & encrypted</span>
-					</div>
-				</motion.div>
 			</motion.div>
 		</>
 		}

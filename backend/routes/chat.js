@@ -1,0 +1,189 @@
+import express from 'express'
+import pool from '../utils/db.js'
+import { verifyToken } from '../middlewares/mid_auth.js'
+import Encrypt from '../utils/encrypt.js'
+import Decrypt from '../utils/decrypt.js'
+
+const chatRouter = express.Router()
+
+chatRouter.get('/conversations', verifyToken, async (req, res) => {
+	try
+	{
+		const email = req.user.email
+		const result = await pool.query('SELECT id FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(400).json({error: 'Invalid email'})
+		const userID = result.rows[0].id
+		const conversations = await pool.query(`
+			SELECT 
+			c.id, c.type, c.title,c.created_at,
+			m.content as last_message, m.created_at as last_message_time,
+			u.username AS other_username, u.avatar_url AS other_avatar
+			FROM conversations c
+			JOIN conversation_members cm ON c.id = cm.conversation_id
+			LEFT JOIN conversation_last_message clm ON c.id = clm.conversation_id
+			LEFT JOIN messages m ON clm.message_id = m.id
+			LEFT JOIN conversation_members cm2 ON c.id = cm2.conversation_id AND cm2.user_id != $1
+			LEFT JOIN users u ON cm2.user_id = u.id
+			WHERE cm.user_id = $1
+			ORDER BY m.created_at DESC NULLS LAST`, [userID])
+		res.status(200).json({conversations: conversations.rows})
+	}
+	catch (error)
+	{
+		console.error("Error: fetching conversations")
+		return res.status(500).json({error: 'Error fetching conversations'})
+	}
+})
+
+chatRouter.get('/conversations/:conversationID/messages', verifyToken, async (req, res) => {
+	try
+	{
+		const convID = req.query.conversationID
+		const email = req.user.email
+		if (!convID)
+			return res.status(400).json({error: 'Conversation ID is required'})
+		const result = await pool.query('SELECT id FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(400).json({error: 'Invalid email'})
+		const userID = result.rows[0].id
+		const checkMember = await pool.query('SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2', [convID, userID])
+		if (checkMember.rows.length === 0)
+			return res.status(403).json({error: 'Not authorized to view this conversation'})
+		const messages = await pool.query(`
+			SELECT 
+			m.id, m.content, m.created_at, m.sender_id,
+			u.username, u.avatar_url
+			FROM messages m
+			JOIN users u ON m.sender_id = u.id
+			WHERE m.conversation_id = $1
+			ORDER BY m.created_at ASC`, [convID])
+		res.status(200).json({messages: messages.rows})
+	}
+	catch (error)
+	{
+		console.error("Error: fetching messages")
+		return res.status(500).json({error: 'Error fetching messages'})
+	}
+})
+
+chatRouter.post('/messages', verifyToken, async (req, res) => {
+	try
+	{
+		const email = req.user.email
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {convID, content} = req.body
+		if (!convID || !content)
+			return res.status(400).json({error: 'Some fields are missing'})
+		if (typeof(convID) !== 'number' || typeof(content) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		content = content.trim()
+		if (!content)
+			return res.status(400).json({error: 'Message cannot be empty'})
+		let result = await pool.query('SELECT id FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(400).json({error: 'Invalid email'})
+		const userID = result.rows[0].id
+		const checkMember = await pool.query('SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2', [convID, userID])
+		if (checkMember.rows.length === 0)
+			return res.status(403).json({error: 'Not autherized to send messages in this conversation'})
+		result = await pool.query('INSERT INTO messages(conversation_id, sender_id, content) VALUES ($1, $2, $3) RETURNING *', [convID, userID, content])
+		const newMessage = result.rows[0]
+		await pool.query(`
+			INSERT INTO conversation_last_message(conversation_id, message_id, updated_at)
+			VALUES ($1, $2, CURRENT_TIMESTAMP)
+			ON CONFLICT (conversation_id)
+			DO UPDATE SET message_id = $2, updated_at = CURRENT_TIMESTAMP`, [convID, newMessage.id])
+		res.status(201).json({message: newMessage})
+	}
+	catch (error)
+	{
+		console.error("Error: sending message")
+		return res.status(500).json({error: 'Error sending message'})
+	}
+})
+
+chatRouter.post('/conversations/dm', verifyToken, async (req, res) => {
+	try
+	{
+		const email = req.user.email
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {otherUserEmail} = req.body
+		if (!otherUserEmail)
+			return res.status(400).json({error: 'Other user email is required'})
+		if (typeof(otherUserEmail) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		otherUserEmail = otherUserEmail.trim()
+		if (otherUserEmail === email)
+			return res.status(400).json({error: 'Cannot create DM with yourself'})
+		const result = await pool.query('SELECT id, email, username FROM users WHERE email = $1 OR email = $2', [email, otherUserEmail])
+		if (result.rows.length !== 2)
+			return res.status(404).json({error: 'One or both users not found'})
+		const currentUser = result.rows.find(user => user.email === email)
+		const otherUser = result.rows.find(user => user.email === otherUserEmail)
+		const existingDM = await pool.query(`
+			SELECT c.id FROM conversations c
+			JOIN conversation_members cm1 ON c.id = cm1.conversation_id
+			JOIN conversation_members cm2 ON c.id = cm2.conversation_id
+			WHERE c.type = 'dm'
+			AND cm1.user_id = $1
+			AND cm2.user_id = $2`, [currentUser.id, otherUser.id])
+		if (existingDM.rows.length > 0)
+			return res.status(200).json({convID: existingDM.rows[0].id, message: 'DM already exists'})
+		const newDM = await pool.query('INSERT INTO conversations(type, title) VALUES ($1, $2) RETURNING id', ['dm', otherUser.username])
+		const convID = newDM.rows[0].id
+		await pool.query('INSERT INTO conversation_members(conversation_id, user_id) VALUES ($1, $2), ($1, $3)', [convID, currentUser.id, otherUser.id])
+		res.status(201).json({convID: convID, message: 'DM created successfully'})
+	}
+	catch (error)
+	{
+		console.error("Error: creating DM")
+		return res.status(500).json({error: 'Failed to create DM'})
+	}
+})
+
+chatRouter.get('/search', verifyToken, async (req, res) => {
+	try
+	{
+		const username = req.query.username
+		if (!username)
+			return res.status(400).json({error: 'No username is provided'})
+		const users = []
+		const result = await pool.query('SELECT username, avatar_url, email FROM users WHERE username ILIKE $1', [`%${username}%`])
+		const rows = result.rows
+		if (rows.length === 0)
+			return res.status(404).json({error: 'No users found'})
+		rows.forEach((row) => {
+			users.push({username: row.username, avatar_url: row.avatar_url, email: row.email})
+		})
+		return res.status(200).json({users: users})
+	}
+	catch (error)
+	{
+		console.error("Error: searching users")
+		return res.status(500).json({error: 'Failed to search for users'})
+	}
+})
+
+chatRouter.get('/members', verifyToken, async (req, res) => {
+	try
+	{
+		const convID = req.query.conversationID
+		if (!convID)
+			return res.status(400).json({error: 'No conversation id is provided'})
+		const result = await pool.query('SELECT * FROM conversation_members WHERE conversation_id = $1', [convID])
+		if (result.rows.length === 0)
+			return res.status(404).json({error: 'No conversation found with this id'})
+		const members = await pool.query('SELECT username, avatar_url FROM users WHERE id = $1 OR id = $2', [result.rows[0].user_id, result.rows[1].user_id])
+		return res.status(200).json({members: members.rows})
+	}
+	catch (error)
+	{
+		console.error("Error: fetching conversation members")
+		return res.status(500).json({error: 'Failed to fetch conversation members'})
+	}
+})
+
+export default chatRouter
