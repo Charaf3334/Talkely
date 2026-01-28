@@ -18,7 +18,11 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 			SELECT 
 			c.id, c.type, c.title,c.created_at,
 			m.content as last_message, m.created_at as last_message_time,
-			u.username AS other_username, u.avatar_url AS other_avatar
+			u.username AS other_username, u.avatar_url AS other_avatar,
+			CASE 
+				WHEN u.last_seen_at > NOW() - INTERVAL '2 minutes' THEN true
+				ELSE false
+			END AS other_is_online
 			FROM conversations c
 			JOIN conversation_members cm ON c.id = cm.conversation_id
 			LEFT JOIN conversation_last_message clm ON c.id = clm.conversation_id
@@ -27,6 +31,8 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 			LEFT JOIN users u ON cm2.user_id = u.id
 			WHERE cm.user_id = $1
 			ORDER BY m.created_at DESC NULLS LAST`, [userID])
+		for (let i = 0; i < conversations.rows.length; i++)
+			conversations.rows[i].last_message = Decrypt(conversations.rows[i].last_message)
 		res.status(200).json({conversations: conversations.rows})
 	}
 	catch (error)
@@ -39,7 +45,7 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 chatRouter.get('/conversations/:conversationID/messages', verifyToken, async (req, res) => {
 	try
 	{
-		const convID = req.query.conversationID
+		const convID = req.params.conversationID
 		const email = req.user.email
 		if (!convID)
 			return res.status(400).json({error: 'Conversation ID is required'})
@@ -58,6 +64,8 @@ chatRouter.get('/conversations/:conversationID/messages', verifyToken, async (re
 			JOIN users u ON m.sender_id = u.id
 			WHERE m.conversation_id = $1
 			ORDER BY m.created_at ASC`, [convID])
+		for (let i = 0; i < messages.rows.length; i++)
+			messages.rows[i].content = Decrypt(messages.rows[i].content)
 		res.status(200).json({messages: messages.rows})
 	}
 	catch (error)
@@ -87,7 +95,8 @@ chatRouter.post('/messages', verifyToken, async (req, res) => {
 		const userID = result.rows[0].id
 		const checkMember = await pool.query('SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2', [convID, userID])
 		if (checkMember.rows.length === 0)
-			return res.status(403).json({error: 'Not autherized to send messages in this conversation'})
+			return res.status(403).json({error: 'Not authorized to send messages in this conversation'})
+		content = Encrypt(content)
 		result = await pool.query('INSERT INTO messages(conversation_id, sender_id, content) VALUES ($1, $2, $3) RETURNING *', [convID, userID, content])
 		const newMessage = result.rows[0]
 		await pool.query(`
@@ -151,12 +160,12 @@ chatRouter.get('/search', verifyToken, async (req, res) => {
 		if (!username)
 			return res.status(400).json({error: 'No username is provided'})
 		const users = []
-		const result = await pool.query('SELECT username, avatar_url, email FROM users WHERE username ILIKE $1', [`%${username}%`])
+		const result = await pool.query(`SELECT username, avatar_url, email, CASE WHEN last_seen_at > NOW() - INTERVAL '2 minutes' THEN true ELSE false END AS is_online FROM users WHERE username ILIKE $1`, [`%${username}%`])
 		const rows = result.rows
 		if (rows.length === 0)
 			return res.status(404).json({error: 'No users found'})
 		rows.forEach((row) => {
-			users.push({username: row.username, avatar_url: row.avatar_url, email: row.email})
+			users.push({username: row.username, avatar_url: row.avatar_url, email: row.email, is_online: row.is_online})
 		})
 		return res.status(200).json({users: users})
 	}
@@ -176,7 +185,7 @@ chatRouter.get('/members', verifyToken, async (req, res) => {
 		const result = await pool.query('SELECT * FROM conversation_members WHERE conversation_id = $1', [convID])
 		if (result.rows.length === 0)
 			return res.status(404).json({error: 'No conversation found with this id'})
-		const members = await pool.query('SELECT username, avatar_url FROM users WHERE id = $1 OR id = $2', [result.rows[0].user_id, result.rows[1].user_id])
+		const members = await pool.query(`SELECT username, avatar_url, CASE WHEN last_seen_at > NOW() - INTERVAL '2 minutes' THEN true ELSE false END AS is_online FROM users WHERE id = $1 OR id = $2`, [result.rows[0].user_id, result.rows[1].user_id])
 		return res.status(200).json({members: members.rows})
 	}
 	catch (error)
@@ -184,6 +193,12 @@ chatRouter.get('/members', verifyToken, async (req, res) => {
 		console.error("Error: fetching conversation members")
 		return res.status(500).json({error: 'Failed to fetch conversation members'})
 	}
+})
+
+chatRouter.get('/decrypt', verifyToken, async (req, res) => {
+	const message = req.query.message
+	const decrypt = Decrypt(message)
+	return res.status(200).json({message: decrypt})
 })
 
 export default chatRouter

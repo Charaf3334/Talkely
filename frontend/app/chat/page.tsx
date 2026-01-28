@@ -27,14 +27,16 @@ interface Conversation
 	last_message_time: string | null
 	other_username?: string | null
 	other_avatar?: string | null
+	other_is_online?: boolean
+	last_message_is_you?: boolean
 }
-
 
 interface SearchUser
 {
 	username: string,
 	avatar_url: string | null
 	email?: string
+	is_online?: boolean
 }
 
 interface CurrentUser
@@ -65,6 +67,7 @@ const Page = () => {
 	const [errorConvoAvatar, setErrorConvoAvatar] = useState<boolean>(false)
 	const [convoTitle, setConvoTitle] = useState<string | null>('')
 	const [convoAvatarUrl, setConvoAvatarUrl] = useState<string | null>(null)
+	const [isOtherOnline, setIsOtherOnline] = useState<boolean>(false)
 
 	useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})
@@ -77,7 +80,7 @@ const Page = () => {
 		const handleNewMessage = (data: any) => {
 			const isMine = data.senderEmail === currentUser?.email
 			setConversations(prev => {
-				const updated = prev.map(conv => conv.id === data.conversationId ? {...conv, last_message: data.content, last_message_time: data.createdAt} : conv)
+				const updated = prev.map(conv => conv.id === data.conversationId ? {...conv, last_message: data.content, last_message_time: data.createdAt, last_message_is_you: isMine} : conv)
 				return [...updated].sort((a, b) => new Date(b.last_message_time || 0).getTime() - new Date(a.last_message_time || 0).getTime())
 			})
 			setMessages(prev => {
@@ -150,10 +153,17 @@ const Page = () => {
 		try
 		{
 			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/conversations`, {headers: {Authorization: `Bearer ${token}`}})
-			if (res.status === 200)
+			if (res.status === 200) 
 			{
 				const data = await res.json()
-				setConversations(data.conversations)
+				setConversations(prev => {
+					return data.conversations.map((newConv: Conversation) => {
+						const existing = prev.find(c => c.id === newConv.id)
+						if (existing && existing.last_message === newConv.last_message)
+							return { ...newConv, last_message_is_you: existing.last_message_is_you }
+						return newConv
+					})
+				})
 			}
 		}
 		catch (error)
@@ -186,6 +196,7 @@ const Page = () => {
 				{
 					setConvoTitle(otherUser.username)
 					setConvoAvatarUrl(otherUser.avatar_url)
+					setIsOtherOnline(!!otherUser.is_online) 
 					setErrorConvoAvatar(false)
 				}
 			}
@@ -239,9 +250,11 @@ const Page = () => {
 			if (res.status === 201)
 			{
 				const data = await res.json()
+				const rs = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/decrypt?message=${data.message.content}`, {headers: {Authorization: `Bearer ${token}`}})
+				const msg = await rs.json()
 				const newMessage: Message = {
 					id: data.message.id,
-					content: data.message.content,
+					content: msg.message,
 					created_at: data.message.created_at,
 					username: currentUser?.username || '',
 					avatar_url: currentUser?.avatar_url || null,
@@ -249,14 +262,14 @@ const Page = () => {
 				}
 				setMessages(prev => [...prev, newMessage])
 				setConversations(prev => prev.map(conv => (
-					conv.id === selectedChat ? {...conv, last_message: data.message.content, last_message_time: data.message.created_at} : conv
+					conv.id === selectedChat ? {...conv, last_message: msg.message, last_message_time: data.message.created_at, last_message_is_you: true} : conv
 				)))
 				if (socket)
 				{
 					socket.emit('send_message', {
 						id: data.message.id,
 						conversationId: selectedChat,
-						content: data.message.content,
+						content: msg.message,
 						sender: currentUser?.username,
 						senderEmail: currentUser?.email,
 						sender_id: currentUser?.id,
@@ -399,15 +412,29 @@ const Page = () => {
 											{search.map((user, i) => (
 												<div key={i} onMouseDown={() => handleNewChat('dm', user.email)} className="flex justify-center items-center hover:bg-white/10 px-2 py-3 gap-x-3 hover:rounded-2xl cursor-pointer">
 													{!errorSearchAvatar[user.username] && user.avatar_url 
-														? (<img src={user.avatar_url} onError={() => handleSearchAvatarError(user.username)} className="ml-2 w-10 h-8 bg-white/40 rounded-full"/>) 
+														? (
+															<>
+																<div className="relative">
+																	<div className="ml-2 w-10 h-10">
+																		<img src={user.avatar_url} onError={() => handleSearchAvatarError(user.username)} className="rounded-full"/>
+																	</div>
+																	<div className={`w-3 h-3 ${user.is_online ? 'bg-green-500' : 'bg-gray-500'} border-2 border-[#030717] rounded-full absolute left-9 bottom-0`}></div>
+																</div>
+															</>
+														) 
 														: (
-															<div className="ml-2 w-10 h-8 bg-linear-to-r from-orange-500 to-pink-400 rounded-full flex justify-center items-center">
-																<p className="text-center">{getAvatarText(user.username)}</p>
-															</div>
+															<>
+																<div className="relative">
+																	<div className="ml-2 w-10 h-10 bg-linear-to-r from-orange-500 to-pink-400 rounded-full flex justify-center items-center">
+																		<p className="text-center">{getAvatarText(user.username)}</p>
+																	</div>
+																	<div className={`w-3 h-3 ${user.is_online ? 'bg-green-500' : 'bg-gray-500'} border-2 border-[#030717] rounded-full absolute left-9 bottom-0`}></div>
+																</div>
+															</>
 													)}
-													<div className="w-full">
+													<div className="w-full flex flex-col justify-center ml-2">
 														<li className="">{user.username}</li>
-														<span className="text-xs font-light text-white/40">@{user.username}</span>
+														<span className="text-[11px] font-light text-white/40">@{user.username}</span>
 													</div>
 												</div>
 											))}
@@ -450,6 +477,7 @@ const Page = () => {
 									<div className='w-12 h-12 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold text-lg shadow-lg'>
 										{!errorConvAvatars[conv.id] && conv.other_avatar ? <img src={conv.other_avatar} onError={() => handleConvAvatarError(conv.id)} className="w-12 h-12 rounded-full object-cover"/> : getAvatarText(conv.other_username)}
 									</div>
+									<div className={`w-3 h-3 ${conv.other_is_online ? 'bg-green-500' : 'bg-gray-500'} border-2 rounded-full absolute top-9 right-0`}></div>
 								</div>
 								<div className='flex-1 min-w-0'>
 									<div className='flex justify-between items-center mb-1'>
@@ -461,7 +489,7 @@ const Page = () => {
 										</span>
 									</div>
 									<p className='text-sm text-gray-400 truncate'>
-										{conv.last_message || 'No messages yet'}
+										{conv.last_message ? (conv.last_message_is_you ? `You: ${conv.last_message}` : `${conv.other_username}: ${conv.last_message}`) : 'No messages yet'}
 									</p>
 								</div>
 							</div>
@@ -474,7 +502,7 @@ const Page = () => {
 				{selectedChat 
 				? (
 				<>
-					<div className='p-4 border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between relative z-10'>
+					<div className='p-[15px] border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between relative z-10'>
 						<div className='flex items-center gap-3'>
 							<button onClick={handleCloseChat} className='md:hidden p-2 hover:bg-white/5 rounded-lg transition-colors duration-300'>
 								<BiArrowBack size={24} className='text-gray-400' />
@@ -487,12 +515,13 @@ const Page = () => {
 										{getAvatarText(convoTitle)}
 									</div>
 								)}
+								<div className={`w-3 h-3 ${isOtherOnline ? 'bg-green-500' : 'bg-gray-500'} border-2 rounded-full absolute top-8 right-0.5`}></div>
 							</div>
 							<div>
 								<h2 className='text-[#f1f7ed] font-semibold text-lg'>
 									{convoTitle}
 								</h2>
-								<p className='text-xs text-gray-400'>Online</p>
+								<p className='text-xs text-gray-400'>{isOtherOnline ? 'Online' : 'Offline'}</p>
 							</div>
 						</div>
 						<div className="relative">
@@ -532,15 +561,10 @@ const Page = () => {
 									</div>
 							)})
 						)}
-						<div ref={messagesEndRef} />
+						<div ref={messagesEndRef}/>
 					</div>
 					<div className='p-3 md:p-4 border-t border-[#f1f7ed]/20 backdrop-blur-md'>
 						<div className='flex items-center gap-2 md:gap-3 bg-white/5 border border-gray-700 rounded-xl px-3 md:px-4 py-2 md:py-3 focus-within:border-orange-500/50 transition-colors'>
-							<Tooltip text="Attachments">
-								<button className='cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300'>
-									<BiPaperclip size={20} className='md:w-6 md:h-6' />
-								</button>
-							</Tooltip>
 							<input type="text" value={message} onChange={(e) => setMessage(e.target.value)} placeholder='Type a message...' className='flex-1 bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500 text-sm md:text-base'
 								onKeyDown={(e) => {
 									if (e.key === 'Enter' && !e.shiftKey)

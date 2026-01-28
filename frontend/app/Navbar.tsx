@@ -23,6 +23,14 @@ const Navbar = () => {
   const [waiting, setWaiting] = useState<boolean>(true)
   const router = useRouter()
 
+  	const getAvatarText = (text: string | undefined) => {
+		if (text)
+		{
+			const arr = text.split(' ')
+			return arr.length > 1 ? arr[0][0].toUpperCase() + arr[1][0].toUpperCase() : arr[0][0].toUpperCase()
+		}
+	}
+
  useEffect(() => {
   const checkUser = async () => {
     const token = localStorage.getItem('token')
@@ -62,7 +70,8 @@ const Navbar = () => {
   checkUser()
  }, [pathname])
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+	const token = localStorage.getItem('token')
     localStorage.removeItem('token')
     window.location.href = '/'
   }
@@ -122,14 +131,19 @@ const Navbar = () => {
                 )
                 :
                 <div className='relative md:p-4 mt-2 md:flex md:text-xl md:gap-x-3 mr-10 md:mr-30'>
-                    <div className={`p-0.5 rounded-full mb-2 ${entered ? 'bg-linear-to-r from-orange-500 to-pink-400' : ''} transition-all duration-300`} onMouseEnter={() => setIsEntered(true)} onMouseLeave={() => setIsEntered(false)}>
-                        <Image src={user?.picture || '/default_avatar.png'} alt="avatar" width={32} height={32} className='rounded-full cursor-pointer bg-neutral-900'
-                            onClick={() => setisDropdown(!isDropdown)}/>
+                    <div className={`p-0.5 rounded-full mb-2 ${entered && user?.picture ? 'bg-linear-to-r from-orange-500 to-pink-400' : ''} ${entered && !user?.picture ? 'bg-[#f1f7ed]' : ''} transition-all duration-300`} onMouseEnter={() => setIsEntered(true)} onMouseLeave={() => setIsEntered(false)}>
+                        {user?.picture ? (
+							<Image src={user?.picture} alt="avatar" width={32} height={32} className='rounded-full cursor-pointer bg-neutral-900' onClick={() => setisDropdown(!isDropdown)}/>
+						) : (
+							<div className='cursor-pointer rounded-full bg-linear-to-r w-9 h-9 from-orange-500 to-pink-400 flex items-center justify-center' onClick={() => setisDropdown(!isDropdown)}>
+								<p className='text-[#f1f7ed] text-center'>{getAvatarText(user?.username)}</p>
+							</div>
+						)}
                     </div>
                     {isDropdown && (
                         <div className="absolute top-full right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-lg p-2 z-50">
                             <div className='flex justify-between items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
-                                <p className='text-neutral-200 text-sm p-2'>{user ? getName(user.username) : "User"}</p> {/* {user?.name} */}
+                                <p className='text-neutral-200 text-sm p-2'>{user ? getName(user.username) : "User"}</p>
                                 <BiUser size={20} className='mr-3'/>
                             </div>
                             <div className="h-px bg-gray-400 mt-1 mb-1"></div>

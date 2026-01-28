@@ -49,6 +49,7 @@ authRouter.get('/google/callback', async (req, res) => {
                 if (result.rows[0].auth_provider === 'google')
                 {
                     const token = jwt.sign({username: result.rows[0].username, email: result.rows[0].email, picture: result.rows[0].avatar_url}, jwtSecret, {expiresIn: '1d'})
+					await pool.query('UPDATE users SET status = $1 WHERE email = $2', ['online', result.rows[0].email])
                     return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
                 }
                 else
@@ -56,7 +57,7 @@ authRouter.get('/google/callback', async (req, res) => {
             }
             else
             {
-                await pool.query('INSERT INTO users(username, email, google_id, is_verified, avatar_url, auth_provider) VALUES ($1, $2, $3, $4, $5, $6)', [user.username, user.email, user.id, true, user.picture, "google"])
+                await pool.query('INSERT INTO users(username, email, google_id, is_verified, avatar_url, auth_provider, status) VALUES ($1, $2, $3, $4, $5, $6, $7)', [user.username, user.email, user.id, true, user.picture, "google", "online"])
                 const token = jwt.sign(user, jwtSecret, {expiresIn: '1d'})
                 return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
             }
@@ -68,6 +69,7 @@ authRouter.get('/google/callback', async (req, res) => {
                 if (result.rows[0].auth_provider === 'google')
                 {
                     const token = jwt.sign({username: result.rows[0].username, email: result.rows[0].email, picture: result.rows[0].avatar_url}, jwtSecret, {expiresIn: '1d'})
+					await pool.query('UPDATE users SET status = $1 WHERE email = $2', ['online', result.rows[0].email])
                     return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
                 }
                 else
@@ -127,6 +129,7 @@ authRouter.post('/signup', async (req, res) => {
 	res.status(201).json({result: "User created!", token: token})
 })
 
+// i think hadi tahia khs ykon fiha middleware
 authRouter.post('/verify-account', async (req, res) => {
 	if (!req.body)
 		return res.status(400).json({error: 'No body is provided'})
@@ -174,6 +177,7 @@ authRouter.post('/is-account-verified', async (req, res) => {
 	res.status(200).json({is_verified: result.rows[0].is_verified})
 })
 
+// i think hadi tahia khs ykon fiha middleware
 authRouter.post('/resend-verification-email', async (req, res) => {
 	if (!req.body)
 		return res.status(400).json({error: 'No body is provided'})
@@ -322,6 +326,5 @@ authRouter.post('/login', async (req, res) => {
 authRouter.get('/me', verifyToken, (req, res) => {
     return res.status(200).json({user: req.user})
 })
-
 
 export default authRouter

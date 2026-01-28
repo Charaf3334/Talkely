@@ -1,7 +1,7 @@
 import express from 'express'
 import dotenv from 'dotenv'
 import cors from 'cors'
-import jwt from 'jsonwebtoken' // ✅ ADDED: Import jwt
+import jwt from 'jsonwebtoken'
 import authRouter from './routes/auth.js'
 import chatRouter from './routes/chat.js'
 import http from 'http'
@@ -23,7 +23,6 @@ const connectedUsers = new Map()
 
 io.on('connection', (socket) => {
 	console.log(`User connected: ${socket.id}`)
-	
 	socket.on('authenticate', (token) => {
 		try {
 			const decoded = jwt.verify(token, process.env.JWT_SECRET)
@@ -36,17 +35,14 @@ io.on('connection', (socket) => {
 			socket.emit('authenticated', { success: false, error: 'Invalid token' })
 		}
 	})
-	
 	socket.on('join_conversation', (conversationID) => {
 		socket.join(`conversation_${conversationID}`)
 		console.log(`User ${socket.userID} joined conversation ${conversationID}`)
 	})
-	
 	socket.on('leave_conversation', (conversationID) => {
 		socket.leave(`conversation_${conversationID}`)
 		console.log(`User ${socket.userID} left conversation ${conversationID}`)
 	})
-	
 	socket.on('send_message', (data) => {
 		console.log('Broadcasting message:', data)
 		io.to(`conversation_${data.conversationId}`).emit('new_message', {
@@ -60,21 +56,6 @@ io.on('connection', (socket) => {
 			createdAt: data.createdAt,
 		})
 	})
-	
-	socket.on('typing', (data) => {
-		socket.to(`conversation_${data.conversationId}`).emit('user_typing', {
-			conversationId: data.conversationId,
-			username: data.username
-		})
-	})
-	
-	socket.on('stop_typing', (data) => {
-		socket.to(`conversation_${data.conversationId}`).emit('user_stop_typing', {
-			conversationId: data.conversationId,
-			username: data.username
-		})
-	})
-	
 	socket.on('disconnect', () => {
 		if (socket.userID) {
 			connectedUsers.delete(socket.userID)
