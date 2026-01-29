@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from "react"
-import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiPaperclip, BiArrowBack, BiPlusCircle, BiSad } from "react-icons/bi"
+import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiArrowBack, BiPlusCircle, BiSad } from "react-icons/bi"
 import { motion } from "motion/react"
 import Tooltip from "../Tooltip"
 import { useRouter } from "next/navigation"
@@ -142,7 +142,7 @@ const Page = () => {
 			}
 		}
 		checkToken()
-		const interval = setInterval(checkToken, 200)
+		const interval = setInterval(loadConversations, 200)
 		return () => clearInterval(interval)
 	}, [])
 
@@ -160,7 +160,7 @@ const Page = () => {
 					return data.conversations.map((newConv: Conversation) => {
 						const existing = prev.find(c => c.id === newConv.id)
 						if (existing && existing.last_message === newConv.last_message)
-							return { ...newConv, last_message_is_you: existing.last_message_is_you }
+							return {...newConv, last_message_is_you: existing.last_message_is_you}
 						return newConv
 					})
 				})
@@ -390,6 +390,26 @@ const Page = () => {
 		setErrorConvoAvatar(true)
 	}
 
+	const formatDate = (date: string) => {
+		const formatedDate = new Date(date)
+		const today = new Date()
+		const isToday = formatedDate.getUTCFullYear() === today.getUTCFullYear() &&  formatedDate.getUTCMonth() === today.getUTCMonth() && formatedDate.getUTCDate() === today.getUTCDate()
+		if (isToday)
+		{
+			const d = formatedDate.toLocaleDateString([], {hour: '2-digit', minute: '2-digit'}).split(',')[1]
+			return d
+		}
+		else
+		{
+			const d = date.split('T')[0]
+			const datePart = d.replaceAll('-', '/')
+			const timePart = formatedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
+			const [year, month, day] = datePart.split("/")
+			const newFormated = `${day}/${month}/${year.slice(2)} ${timePart}`
+			return newFormated
+		}
+	}
+
 	return (
 		<motion.div className='flex h-screen pt-16 overflow-hidden bg-transparent'>
 		{!tokenChecked ? (
@@ -485,7 +505,7 @@ const Page = () => {
 											{conv.other_username}
 										</h3>
 										<span className='text-xs text-gray-500'>
-											{conv.last_message_time ? (new Date(conv.last_message_time).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})) : ''}
+											{conv.last_message_time ? formatDate(conv.last_message_time) : ''}
 										</span>
 									</div>
 									<p className='text-sm text-gray-400 truncate'>
@@ -552,11 +572,20 @@ const Page = () => {
 							messages.map((msg) => {
 								const isMine = currentUser && msg.username === currentUser.username
 								return (
-									<div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'} animate-fadeIn`}>
-										<div className={`max-w-[85%] md:max-w-md ${isMine ? 'bg-linear-to-r from-orange-500 to-pink-400' : 'bg-white/10 backdrop-blur-md border border-white/5'} rounded-2xl px-4 py-2 shadow-lg`}>
-											{!isMine && <p className='text-xs text-gray-300 mb-1 font-medium'>{msg.username}</p>}
+									<div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'} animate-fadeIn relative`}>
+										<div className={`max-w-[150px] ${isMine ? "mr-4" : "ml-4"} md:max-w-md ${isMine ? 'bg-linear-to-r from-orange-500 to-pink-400' : 'bg-white/10 backdrop-blur-md border border-white/5'} rounded-t-2xl ${isMine ? "rounded-bl-2xl" : "rounded-br-2xl"} px-4 py-2 shadow-lg`}>
+											{!isMine && <p className='text-xs text-white/50 mb-1 font-medium'>{msg.username}</p>}
 											<p className='text-[#f1f7ed] wrap-break-word'>{msg.content}</p>
-											<p className='text-xs text-gray-300 mt-1 text-right opacity-75'>{new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</p>
+											<p className='text-xs text-white/50 mt-1 text-right opacity-75'>{formatDate(msg.created_at)}</p>
+										</div>
+										<div className="w-7 h-7 bg-linear-to-r from-orange-500 to-pink-400 absolute bottom-0 rounded-full">
+											{msg.avatar_url ? (
+												<img src={msg.avatar_url} alt="" className="rounded-full"/>
+											) : (
+												<div className="text-[#f1f7ed] w-full h-full flex justify-center items-center">
+													<span className="text-center text-sm md:text-md">{getAvatarText(msg.username)}</span>
+												</div>
+											)}
 										</div>
 									</div>
 							)})

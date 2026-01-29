@@ -39,7 +39,7 @@ authRouter.get('/google/callback', async (req, res) => {
             id: payload.sub,
             email: payload.email,
             username: payload.name,
-            picture: payload.picture
+            avatar_url: payload.picture
         }
         const result = await pool.query('SELECT email, username, avatar_url, auth_provider FROM users WHERE email = $1', [user.email])
         if (action === 'signup')
@@ -48,7 +48,7 @@ authRouter.get('/google/callback', async (req, res) => {
             {
                 if (result.rows[0].auth_provider === 'google')
                 {
-                    const token = jwt.sign({username: result.rows[0].username, email: result.rows[0].email, picture: result.rows[0].avatar_url}, jwtSecret, {expiresIn: '1d'})
+                    const token = jwt.sign({username: result.rows[0].username, email: result.rows[0].email, avatar_url: result.rows[0].avatar_url}, jwtSecret, {expiresIn: '1d'})
 					await pool.query('UPDATE users SET status = $1 WHERE email = $2', ['online', result.rows[0].email])
                     return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
                 }
@@ -57,7 +57,7 @@ authRouter.get('/google/callback', async (req, res) => {
             }
             else
             {
-                await pool.query('INSERT INTO users(username, email, google_id, is_verified, avatar_url, auth_provider, status) VALUES ($1, $2, $3, $4, $5, $6, $7)', [user.username, user.email, user.id, true, user.picture, "google", "online"])
+                await pool.query('INSERT INTO users(username, email, google_id, is_verified, avatar_url, auth_provider, status) VALUES ($1, $2, $3, $4, $5, $6, $7)', [user.username, user.email, user.id, true, user.avatar_url, "google", "online"])
                 const token = jwt.sign(user, jwtSecret, {expiresIn: '1d'})
                 return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
             }
@@ -68,7 +68,7 @@ authRouter.get('/google/callback', async (req, res) => {
             {
                 if (result.rows[0].auth_provider === 'google')
                 {
-                    const token = jwt.sign({username: result.rows[0].username, email: result.rows[0].email, picture: result.rows[0].avatar_url}, jwtSecret, {expiresIn: '1d'})
+                    const token = jwt.sign({username: result.rows[0].username, email: result.rows[0].email, avatar_url: result.rows[0].avatar_url}, jwtSecret, {expiresIn: '1d'})
 					await pool.query('UPDATE users SET status = $1 WHERE email = $2', ['online', result.rows[0].email])
                     return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
                 }

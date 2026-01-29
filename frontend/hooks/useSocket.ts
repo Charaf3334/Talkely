@@ -1,18 +1,25 @@
-import { useEffect, useRef } from 'react'
-import { io, Socket } from 'socket.io-client'
+import { useEffect, useState } from "react"
+import { io, Socket } from "socket.io-client"
 
 export const useSocket = () => {
-	const socketRef = useRef<Socket | null>(null)
-	
+	const [socket, setSocket] = useState<Socket | null>(null)
 	useEffect(() => {
-		socketRef.current = io(process.env.NEXT_PUBLIC_BACKEND_URL)
-		const token = localStorage.getItem('token')
-		if (token && socketRef.current)
-			socketRef.current.emit('authenticate', token)
+		const token = localStorage.getItem("token")
+		if (!token) 
+			return
+		const s: Socket = io(process.env.NEXT_PUBLIC_BACKEND_URL!, {
+			transports: ["websocket"],
+		})
+		s.on("connect", () => {
+			s.emit("authenticate", token)
+		})
+		s.on("authenticated", (res) => {
+		
+		})
+		setSocket(s)
 		return () => {
-			if (socketRef.current)
-				socketRef.current.disconnect()
+			s.disconnect()
 		}
 	}, [])
-	return socketRef.current
+	return socket
 }

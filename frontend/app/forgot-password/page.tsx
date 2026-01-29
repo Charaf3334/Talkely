@@ -379,24 +379,24 @@ const Page = () => {
 			{steps === 2 && (
 			<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
 				<div className='flex flex-col items-center justify-center gap-5'>
-				<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
-					<BiMessageAltDetail size={24} />
-				</div>
-				<div className='flex flex-col items-center gap-2'>
-					<h1 className='text-2xl font-semibold'>Enter your code</h1>
-					<p className='text-gray-400 text-sm text-center'>We sent a code to <span className='font-bold'>{email}</span>.</p>
-				</div>
-				<div className='flex gap-2'>
-					{otp.map((value, i) => (
-					<input key={i} maxLength={1} ref={refs[i]} value={value} onPaste={handlePaste} onChange={(e) => handleChange(e, i)} onKeyDown={(e) => handleKey(e, i)} onFocus={() => handleFocus(i)} onBlur={handleBlur} 
-						className={`w-14 h-14 text-center text-2xl border rounded-2xl outline-none ${focusedIndex === i ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} transition-colors duration-300`}/>
-					))}
-				</div>
-				{codeError && <p className="text-sm text-[#ff3333] font-bold">* {codeErrorMsg}</p>}
-				<p className='text-sm text-gray-400'>Didn&apos;t receive the email?<span onClick={handleFirstClick} className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
-				<button onClick={handleSecondClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 to-pink-400 cursor-pointer hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
-					{!notDisable ? "Submit" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
-				</button>
+					<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+						<BiMessageAltDetail size={24} />
+					</div>
+					<div className='flex flex-col items-center gap-2'>
+						<h1 className='text-2xl font-semibold'>Enter your code</h1>
+						<p className='text-gray-400 text-sm text-center'>We sent a code to <span className='font-bold'>{email}</span>.</p>
+					</div>
+					<div className='flex gap-2'>
+						{otp.map((value, i) => (
+						<input key={i} maxLength={1} ref={refs[i]} value={value} onPaste={handlePaste} onChange={(e) => handleChange(e, i)} onKeyDown={(e) => handleKey(e, i)} onFocus={() => handleFocus(i)} onBlur={handleBlur} 
+							className={`w-14 h-14 text-center text-2xl border rounded-2xl outline-none ${focusedIndex === i ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} transition-colors duration-300`}/>
+						))}
+					</div>
+					{codeError && <p className="text-sm text-[#ff3333] font-bold">* {codeErrorMsg}</p>}
+					<p className='text-sm text-gray-400'>Didn&apos;t receive the email?<span onClick={handleFirstClick} className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
+					<button onClick={handleSecondClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 to-pink-400 cursor-pointer hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
+						{!notDisable ? "Submit" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
+					</button>
 				</div>
 			</div>
 			)}

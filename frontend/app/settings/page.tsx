@@ -1,9 +1,185 @@
-import React from 'react'
+'use client'
+
+import { BiCog, BiLock, BiTrash, BiX, BiCamera } from 'react-icons/bi'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+
+interface User 
+{
+	id: number
+	username: string
+	email: string
+	avatar_url: string | null
+}
 
 const page = () => {
-  return (
-    <div className='text-white'>settings page</div>
-  )
+	const router = useRouter()
+	const [currentUser, setCurrentUser] = useState<User | null>(null)
+	const [tokenChecked, setTokenChecked] = useState<boolean>(false)
+	const [isHovering, setIsHovering] = useState<boolean>(false)
+	const [showDeletePopup, setShowDeletePopup] = useState<boolean>(false)
+	const [showErrorPopup, setShowErrorPopup] = useState<boolean>(false)
+	const [errorMessage, setErrorMessage] = useState<string>('')
+
+	useEffect(() => {
+		const checkToken = async () => {
+			const token = localStorage.getItem('token')
+			if (!token) 
+			{
+				router.replace('/login')
+				return
+			}
+			try 
+			{
+				const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`, {headers: {Authorization: `Bearer ${token}`}})
+				if (res.status !== 200) 
+					throw new Error()
+				const data = await res.json()
+				const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-account-verified`, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ email: data.user.email })
+				})
+				const verifyData = await result.json()
+				if (result.status !== 200 || !verifyData.is_verified) 
+					throw new Error()
+				setCurrentUser({
+					id: data.user.id,
+					username: data.user.username,
+					email: data.user.email,
+					avatar_url: data.user.avatar_url || null
+				})
+				setTokenChecked(true)
+			} 
+			catch (error) 
+			{
+				setTokenChecked(false)
+				router.replace('/login')
+			}
+		}
+		checkToken()
+	}, [])
+
+	const handleDeleteAccount = async () => {
+		const token = localStorage.getItem('token')
+		if (!token) 
+			return
+		const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/delete-account`, {
+			method: 'DELETE',
+			headers: {Authorization: `Bearer ${token}`}
+		})
+		setShowDeletePopup(false)
+		if (res.ok) 
+		{
+			localStorage.removeItem('token')
+			router.replace('/signup')
+		} 
+		else 
+		{
+			setErrorMessage('Failed to delete account. Please try again.')
+			setShowErrorPopup(true)
+		}
+	}
+
+	const handleChangePicture = () => {
+
+	}
+
+	const getAvatarText = (title?: string | null) => {
+		if (title)
+		{
+			const arr = title.split(' ')
+			return arr.length > 1 ? arr[0][0].toUpperCase() + arr[1][0].toUpperCase() : arr[0][0].toUpperCase()
+		}
+		return 'T'
+	}
+
+	return (
+		<div className='flex flex-col justify-center items-center px-4 py-8 min-h-screen pt-16 md:pt-0'>
+			{!tokenChecked ? (
+				<div className='flex flex-1 justify-center items-center'>
+					<div className='w-8 h-8 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin'></div>
+				</div>
+			) : (
+				<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
+					<div className='flex flex-col items-center justify-center gap-3'>
+						<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+							<BiCog size={24} />
+						</div>
+						<div className='text-center mb-3'>
+							<h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Profile Settings</h1>
+							<p className='text-gray-400 text-sm'>Here you can change your profile settings for Talkely</p>
+						</div>
+						<div className='w-40 h-40 rounded-full overflow-hidden relative cursor-pointer' onMouseEnter={() => setIsHovering(true)} onMouseLeave={() => setIsHovering(false)} onClick={handleChangePicture}>
+							{currentUser?.avatar_url ? (
+								<img src={currentUser?.avatar_url} className='w-full h-full rounded-full hover:opacity-80 transition-opacity duration-200' />
+							) : (
+								<div className='flex items-center justify-center w-full h-full bg-linear-to-r from-orange-500 to-pink-400'>
+									<p className='text-8xl'>{getAvatarText(currentUser?.username)}</p>
+								</div>
+							)}
+							{isHovering && (
+								<div className='absolute inset-0 bg-black/80 flex flex-col items-center justify-center rounded-full transition-all duration-200'>
+									<BiCamera size={50}/>
+									<span className='text-[#f1f7ed] font-medium text-md'>{currentUser?.avatar_url ? "Change Picture" : "Set Picture"}</span>
+								</div>
+							)}
+						</div>
+						<div className='flex flex-col w-full gap-4 mt-6'>
+							<Link href={'/settings/change-password'} className='flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
+								<BiLock size={20}/> 
+								Change Password
+							</Link>
+							<button onClick={() => setShowDeletePopup(true)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-linear-to-r from-orange-500 to-pink-400 hover:bg-linear-to-r hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] rounded-lg font-medium transition'>
+								<BiTrash size={20}/> 
+								Delete Account
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+			{showDeletePopup && (
+				<div className='fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4'>
+					<div className='bg-gray-900 border border-gray-700 rounded-2xl p-6 max-w-md w-full shadow-2xl'>
+						<div className='flex justify-between items-start mb-4'>
+							<h2 className='text-2xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent'>Delete Account</h2>
+							<button onClick={() => setShowDeletePopup(false)} className='text-gray-400 hover:text-[#f1f7ed] transition cursor-pointer'>
+								<BiX size={28} />
+							</button>
+						</div>
+						<p className='text-gray-300 mb-6'>
+							{currentUser?.username}, Are you sure you want to delete your account? This action is irreversible and all your data will be permanently removed.
+						</p>
+						<div className='flex gap-3'>
+							<button onClick={() => setShowDeletePopup(false)} className='cursor-pointer flex-1 py-2 bg-gray-700 hover:bg-gray-600 text-[#f1f7ed] rounded-lg font-medium transition'>
+								Cancel
+							</button>
+							<button onClick={handleDeleteAccount} className='cursor-pointer flex-1 py-2 bg-linear-to-r from-orange-500 to-pink-400 hover:bg-linear-to-r hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] rounded-lg font-medium transition'>
+								Delete
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+			{showErrorPopup && (
+				<div className='fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4'>
+					<div className='bg-gray-900 border border-gray-700 rounded-2xl p-6 max-w-md w-full shadow-2xl'>
+						<div className='flex justify-between items-start mb-4'>
+							<h2 className='text-2xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent'>Error</h2>
+							<button onClick={() => setShowErrorPopup(false)} className='text-gray-400 hover:text-[#f1f7ed] transition cursor-pointer'>
+								<BiX size={28} />
+							</button>
+						</div>
+						<p className='text-gray-300 mb-6'>{errorMessage}</p>
+						<button onClick={() => setShowErrorPopup(false)} className='w-full py-2 bg-gray-700 hover:bg-gray-600 text-[#f1f7ed] rounded-lg font-medium transition cursor-pointer'>
+							Close
+						</button>
+					</div>
+				</div>
+			)}
+		</div>
+	)
 }
 
 export default page

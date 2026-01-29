@@ -70,8 +70,8 @@ app.use(express.json())
 app.use('/auth', authRouter)
 app.use('/chat', chatRouter)
 
-const PORT = process.env.PORT || 5000
-const HOSTNAME = process.env.HOSTNAME || 'localhost'
+const PORT = process.env.PORT
+const HOSTNAME = process.env.HOSTNAME
 
 server.listen(PORT, () => {
 	console.log(`Server is listening on ${HOSTNAME}:${PORT}`)

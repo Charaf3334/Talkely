@@ -170,6 +170,12 @@ const page = () => {
 				<motion.div 
 					className="flex gap-5 mt-8 relative z-10"
 						initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.7, delay: 0.8, ease: "easeOut"}}>
+					<Link href={'/about'} className="cursor-pointer">
+						<div className="flex text-[#f1f7ed] border border-gray-400 bg-linear-to-t from-gray-400/20 to-transparent hover:from-gray-400/30 transition-colors duration-300 rounded-2xl px-5 py-2 items-center gap-3">
+							<span className="text-md md:text-2xl">Why Talkely?</span>
+							<BiHappy size={22}/>
+						</div>
+					</Link>
 					<Link href={'/chat'} className="cursor-pointer">
 						<div className="flex text-[#f1f7ed] rounded-2xl px-5 py-2 items-center gap-3 bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-linear shadow-lg">
 							<span className="text-md md:text-2xl font-medium">Chat now!</span>

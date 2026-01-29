@@ -1,16 +1,17 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BiMenu, BiX, BiLogIn, BiGroup, BiLogOut, BiCog, BiUser } from 'react-icons/bi'
+import { BiLogIn, BiGroup, BiLogOut, BiCog, BiUser } from 'react-icons/bi'
 import Link from 'next/link'
 import { AnimatePresence, motion } from "framer-motion"
 import { usePathname } from 'next/navigation'
 import Image from 'next/image'
 import { useRouter } from "next/navigation"
 
-interface User {
+interface User 
+{
     username: string,
-    picture: string
+    avatar_url: string
 }
 
 const Navbar = () => {
@@ -131,9 +132,9 @@ const Navbar = () => {
                 )
                 :
                 <div className='relative md:p-4 mt-2 md:flex md:text-xl md:gap-x-3 mr-10 md:mr-30'>
-                    <div className={`p-0.5 rounded-full mb-2 ${entered && user?.picture ? 'bg-linear-to-r from-orange-500 to-pink-400' : ''} ${entered && !user?.picture ? 'bg-[#f1f7ed]' : ''} transition-all duration-300`} onMouseEnter={() => setIsEntered(true)} onMouseLeave={() => setIsEntered(false)}>
-                        {user?.picture ? (
-							<Image src={user?.picture} alt="avatar" width={32} height={32} className='rounded-full cursor-pointer bg-neutral-900' onClick={() => setisDropdown(!isDropdown)}/>
+                    <div className={`p-0.5 rounded-full mb-2 ${entered && user?.avatar_url ? 'bg-linear-to-r from-orange-500 to-pink-400' : ''} ${entered && !user?.avatar_url ? 'bg-[#f1f7ed]' : ''} transition-all duration-300`} onMouseEnter={() => setIsEntered(true)} onMouseLeave={() => setIsEntered(false)}>
+                        {user?.avatar_url ? (
+							<Image src={user?.avatar_url} alt="avatar" width={32} height={32} className='rounded-full cursor-pointer bg-neutral-900' onClick={() => setisDropdown(!isDropdown)}/>
 						) : (
 							<div className='cursor-pointer rounded-full bg-linear-to-r w-9 h-9 from-orange-500 to-pink-400 flex items-center justify-center' onClick={() => setisDropdown(!isDropdown)}>
 								<p className='text-[#f1f7ed] text-center'>{getAvatarText(user?.username)}</p>
