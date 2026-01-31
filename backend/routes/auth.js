@@ -6,6 +6,7 @@ import { OAuth2Client } from 'google-auth-library'
 import jwt from 'jsonwebtoken'
 import { verifyToken } from '../middlewares/mid_auth.js'
 import crypto from 'crypto'
+import { cloudinary, upload } from '../utils/uploader.js'
 
 const authRouter = express.Router()
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, `${process.env.HOSTNAME}:${process.env.PORT}/auth/google/callback`)
@@ -130,7 +131,7 @@ authRouter.post('/signup', async (req, res) => {
 })
 
 // i think hadi tahia khs ykon fiha middleware
-authRouter.post('/verify-account', async (req, res) => {
+authRouter.post('/verify-account', verifyToken, async (req, res) => {
 	if (!req.body)
 		return res.status(400).json({error: 'No body is provided'})
 	let {email, otp} = req.body
@@ -178,7 +179,7 @@ authRouter.post('/is-account-verified', async (req, res) => {
 })
 
 // i think hadi tahia khs ykon fiha middleware
-authRouter.post('/resend-verification-email', async (req, res) => {
+authRouter.post('/resend-verification-email', verifyToken, async (req, res) => {
 	if (!req.body)
 		return res.status(400).json({error: 'No body is provided'})
 	let {email} = req.body
@@ -323,8 +324,122 @@ authRouter.post('/login', async (req, res) => {
 	res.status(200).json({result: 'User logged in!', token: token})
 })
 
-authRouter.get('/me', verifyToken, (req, res) => {
-    return res.status(200).json({user: req.user})
+authRouter.get('/me', verifyToken, async (req, res) => {
+	const user = {
+		username: '',
+		email: '',
+		avatar_url: ''
+	}
+	const result = await pool.query('SELECT username, email, avatar_url FROM users WHERE email = $1', [req.user.email])
+	user.username = result.rows[0].username
+	user.email = result.rows[0].email
+	user.avatar_url = result.rows[0].avatar_url
+    return res.status(200).json({user: user})
+})
+
+authRouter.post('/upload', verifyToken, upload.single('image'), async (req, res) => {
+	try
+	{
+		const mimeTypes = ['image/jpeg', 'image/png']
+		if (!req.file)
+			return res.status(400).json({error: 'No file uploaded'})
+		if (!mimeTypes.includes(req.file.mimetype))
+			return res.status(400).json({error: 'Not a valid image'})
+		if (req.file.size > (5 * 1024 * 2024))
+			return res.status(400).json({error: 'Image size is way too big, max allowed size is 5mb'})
+		const fileBase64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`
+		const result = await cloudinary.uploader.upload(fileBase64, {folder: 'talkely_uploads'})
+		await pool.query('UPDATE users SET avatar_url = $1 WHERE email = $2', [result.secure_url, req.user.email])
+		return res.status(201).json({result: 'Upload done successfuly'})
+	}
+	catch (error)
+	{
+		console.log(error)
+		return res.status(500).json({error: "Failed to upload image, try again later"})
+	}
+})
+
+authRouter.post('/change-password', verifyToken, async (req, res) => {
+	const user = req.user
+	if (!req.body)
+		return res.status(400).json({error: 'No body is provided'})
+	let {password, confirmedPassword} = req.body
+	if (!password || !confirmedPassword)
+		return res.status(400).json({error: 'Some fields are missing'})
+	if (typeof(password) !== 'string' || typeof(confirmedPassword) !== 'string')
+		return res.status(400).json({error: 'Invalid data type'})
+	password = password.trim()
+	confirmedPassword = confirmedPassword.trim()
+	if (!password || !confirmedPassword)
+		return res.status(400).json({error: 'Empty password'})
+	if (!(password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^a-zA-Z0-9]/.test(password)))
+		return res.status(400).json({error: 'Your password is not strong'})
+	if (password !== confirmedPassword)
+		return res.status(400).json({error: "The two passwords don't match"})
+	const userResult = await pool.query('SELECT auth_provider FROM users WHERE email = $1', [user.email])
+	if (userResult.rows[0].auth_provider === 'google')
+		return res.status(403).json({error: 'Users logged in with Google cannot change their password'})
+	const hashed = await bcrypt.hash(password, 10)
+	await pool.query('UPDATE users SET password = $1 WHERE email = $2', [hashed, user.email])
+	return res.status(200).json({result: 'Password changed successfully'})
+})
+
+authRouter.post('/change-email', verifyToken, async (req, res) => {
+	const user = req.user
+	if (!req.body)
+		return res.status(400).json({error: 'No body is provided'})
+	let {email} = req.body
+	if (!email)
+		return res.status(400).json({error: 'Missing email'})
+	if (typeof(email) !== 'string')
+		return res.status(400).json({error: 'Invalid data type'})
+	email = email.trim()
+	if (!email)
+		return res.status(400).json({error: 'Empty email'})
+	if (!/^\S+@\S+\.\S+$/.test(email))
+		return res.status(400).json({error: 'Please enter a valid email'})
+	const result = await pool.query('SELECT email FROM users WHERE email = $1', [email])
+	if (result.rows.length)
+		return res.status(403).json({error: 'Another user is using this email'})
+	const userResult = await pool.query('SELECT auth_provider FROM users WHERE email = $1', [user.email])
+	if (userResult.rows[0].auth_provider === 'google')
+		return res.status(403).json({error: 'Users logged in with Google cannot change their email'})
+	// send verification email here and generate otp
+	await pool.query('UPDATE users SET email = $1, is_verified = $2 WHERE email = $3', [email, false, user.email])
+	return res.status(200).json({result: 'Email changed successfully'})
+})
+
+authRouter.post('/change-username', verifyToken, async (req, res) => {
+	const user = req.user
+	if (!req.body)
+		return res.status(400).json({error: 'No body is provided'})
+	let {username} = req.body
+	if (!username)
+		return res.status(400).json({error: 'Missing username'})
+	if (typeof(username) !== 'string')
+		return res.status(400).json({error: 'Invalid data type'})
+	username = username.trim()
+	if (!username)
+		return res.status(400).json({error: 'Empty username'})
+	if (!/^[A-Za-z0-9_]+$/.test(username))
+		return res.status(403).json({error: 'Only letters, numbers, and _ are allowed in the username'})
+	if (!(username.length >= 8 && username.length <= 32))
+	{
+		if (username.length < 8)
+			return res.status(403).json({error: 'Username must be at least 8 characters long'})
+		else if (username.length > 32)
+			return res.status(403).json({error: 'Username cannot exceed 32 characters'})
+	}
+	const result = await pool.query('SELECT username FROM users WHERE username = $1', [username])
+	if (result.rows.length)
+		return res.status(403).json({error: 'Another user is using this username'})
+	await pool.query('UPDATE users SET username = $1 WHERE email = $2', [username, user.email])
+	return res.status(200).json({result: 'Username changed successfully'})
+})
+
+// hadi khsha tkon DELETE request 
+authRouter.post('/delete-account', verifyToken, async (req, res) => {
+
 })
 
 export default authRouter

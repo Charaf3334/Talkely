@@ -1,9 +1,8 @@
 'use client'
 
-import { BiCog, BiLock, BiTrash, BiX, BiCamera } from 'react-icons/bi'
-import { useState, useEffect } from 'react'
+import { BiCog, BiLock, BiTrash, BiX, BiCamera, BiLogoGmail, BiUser } from 'react-icons/bi'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 
 interface User 
 {
@@ -21,6 +20,8 @@ const page = () => {
 	const [showDeletePopup, setShowDeletePopup] = useState<boolean>(false)
 	const [showErrorPopup, setShowErrorPopup] = useState<boolean>(false)
 	const [errorMessage, setErrorMessage] = useState<string>('')
+	const fileInputRef = useRef<HTMLInputElement | null>(null)
+	const [uploading, setUploading] = useState<boolean>(false)
 
 	useEffect(() => {
 		const checkToken = async () => {
@@ -83,7 +84,7 @@ const page = () => {
 	}
 
 	const handleChangePicture = () => {
-
+		fileInputRef.current?.click()
 	}
 
 	const getAvatarText = (title?: string | null) => {
@@ -93,6 +94,44 @@ const page = () => {
 			return arr.length > 1 ? arr[0][0].toUpperCase() + arr[1][0].toUpperCase() : arr[0][0].toUpperCase()
 		}
 		return 'T'
+	}
+
+	const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0]
+		if (!file)
+			return
+		const token = localStorage.getItem('token')
+		if (!token)
+			return
+		setUploading(true)
+		const formData = new FormData()
+		formData.append('image', file)
+		try
+		{
+			const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/upload`, {
+				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${token}`,
+				},
+				body: formData
+			})
+			const data = await result.json()
+			if (result.status !== 201)
+			{
+				setErrorMessage(data.error)
+				setShowErrorPopup(true)
+				setUploading(false)
+				return
+			}
+			setUploading(false)
+			window.location.reload()
+		}
+		catch (error)
+		{
+			setErrorMessage('Failed to upload image, try again later')
+			setShowErrorPopup(true)
+			setUploading(false)
+		}
 	}
 
 	return (
@@ -113,7 +152,7 @@ const page = () => {
 						</div>
 						<div className='w-40 h-40 rounded-full overflow-hidden relative cursor-pointer' onMouseEnter={() => setIsHovering(true)} onMouseLeave={() => setIsHovering(false)} onClick={handleChangePicture}>
 							{currentUser?.avatar_url ? (
-								<img src={currentUser?.avatar_url} className='w-full h-full rounded-full hover:opacity-80 transition-opacity duration-200' />
+								<img src={currentUser?.avatar_url} className='w-full h-full object-cover rounded-full hover:opacity-80 transition-opacity duration-200' />
 							) : (
 								<div className='flex items-center justify-center w-full h-full bg-linear-to-r from-orange-500 to-pink-400'>
 									<p className='text-8xl'>{getAvatarText(currentUser?.username)}</p>
@@ -125,17 +164,31 @@ const page = () => {
 									<span className='text-[#f1f7ed] font-medium text-md'>{currentUser?.avatar_url ? "Change Picture" : "Set Picture"}</span>
 								</div>
 							)}
+							{uploading && (
+								<div className='absolute inset-0 flex items-center justify-center bg-black/50 rounded-full'>
+									<div className='w-8 h-8 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin'></div>
+								</div>
+							)}
 						</div>
 						<div className='flex flex-col w-full gap-4 mt-6'>
-							<Link href={'/settings/change-password'} className='flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
+							<button className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
 								<BiLock size={20}/> 
 								Change Password
-							</Link>
+							</button>
+							<button className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
+								<BiLogoGmail size={20}/> 
+								Change Email
+							</button>
+							<button className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
+								<BiUser size={20}/> 
+								Change Username
+							</button>
 							<button onClick={() => setShowDeletePopup(true)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-linear-to-r from-orange-500 to-pink-400 hover:bg-linear-to-r hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] rounded-lg font-medium transition'>
 								<BiTrash size={20}/> 
 								Delete Account
 							</button>
 						</div>
+						<input type="file" accept='image/*' ref={fileInputRef} className='hidden' onChange={handleFileChange} disabled={uploading}/>
 					</div>
 				</div>
 			)}

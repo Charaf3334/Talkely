@@ -580,7 +580,7 @@ const Page = () => {
 										</div>
 										<div className="w-7 h-7 bg-linear-to-r from-orange-500 to-pink-400 absolute bottom-0 rounded-full">
 											{msg.avatar_url ? (
-												<img src={msg.avatar_url} alt="" className="rounded-full"/>
+												<img src={msg.avatar_url} alt="" className="rounded-full w-full h-full object-cover"/>
 											) : (
 												<div className="text-[#f1f7ed] w-full h-full flex justify-center items-center">
 													<span className="text-center text-sm md:text-md">{getAvatarText(msg.username)}</span>

@@ -72,7 +72,7 @@ const Navbar = () => {
  }, [pathname])
 
   const handleLogout = async () => {
-	const token = localStorage.getItem('token')
+	setisDropdown(false)
     localStorage.removeItem('token')
     window.location.href = '/'
   }
@@ -134,7 +134,9 @@ const Navbar = () => {
                 <div className='relative md:p-4 mt-2 md:flex md:text-xl md:gap-x-3 mr-10 md:mr-30'>
                     <div className={`p-0.5 rounded-full mb-2 ${entered && user?.avatar_url ? 'bg-linear-to-r from-orange-500 to-pink-400' : ''} ${entered && !user?.avatar_url ? 'bg-[#f1f7ed]' : ''} transition-all duration-300`} onMouseEnter={() => setIsEntered(true)} onMouseLeave={() => setIsEntered(false)}>
                         {user?.avatar_url ? (
-							<Image src={user?.avatar_url} alt="avatar" width={32} height={32} className='rounded-full cursor-pointer bg-neutral-900' onClick={() => setisDropdown(!isDropdown)}/>
+							<div className='cursor-pointer rounded-full bg-linear-to-r w-9 h-9 from-orange-500 to-pink-400 flex items-center justify-center' onClick={() => setisDropdown(!isDropdown)}>
+								<img src={user?.avatar_url} alt="avatar" className='rounded-full w-full h-full object-cover'/>
+							</div>
 						) : (
 							<div className='cursor-pointer rounded-full bg-linear-to-r w-9 h-9 from-orange-500 to-pink-400 flex items-center justify-center' onClick={() => setisDropdown(!isDropdown)}>
 								<p className='text-[#f1f7ed] text-center'>{getAvatarText(user?.username)}</p>
@@ -148,7 +150,7 @@ const Navbar = () => {
                                 <BiUser size={20} className='mr-3'/>
                             </div>
                             <div className="h-px bg-gray-400 mt-1 mb-1"></div>
-                            <Link href={'/settings'} className='flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
+                            <Link href={'/settings'} onClick={() => setisDropdown(false)} className='flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
                                 <div className='w-full p-2'>Settings</div>
                                 <BiCog size={20} className='mr-3'/>
                             </Link>

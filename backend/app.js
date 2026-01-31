@@ -20,17 +20,24 @@ const io = new Server(server, {
 })
 
 const connectedUsers = new Map()
+const PORT = process.env.PORT
+const HOSTNAME = process.env.HOSTNAME
+app.use(cors())
+app.use(express.json())
 
 io.on('connection', (socket) => {
 	console.log(`User connected: ${socket.id}`)
 	socket.on('authenticate', (token) => {
-		try {
+		try 
+		{
 			const decoded = jwt.verify(token, process.env.JWT_SECRET)
 			socket.userID = decoded.email
 			connectedUsers.set(decoded.email, socket.id)
 			console.log(`User authenticated: ${decoded.email}`)
 			socket.emit('authenticated', { success: true })
-		} catch (error) {
+		} 
+		catch (error) 
+		{
 			console.error('Authentication error:', error)
 			socket.emit('authenticated', { success: false, error: 'Invalid token' })
 		}
@@ -57,22 +64,15 @@ io.on('connection', (socket) => {
 		})
 	})
 	socket.on('disconnect', () => {
-		if (socket.userID) {
+		if (socket.userID) 
+		{
 			connectedUsers.delete(socket.userID)
 			console.log('User disconnected:', socket.userID)
 		}
 	})
 })	
 
-app.use(cors())
-app.use(express.json())
-
 app.use('/auth', authRouter)
 app.use('/chat', chatRouter)
 
-const PORT = process.env.PORT
-const HOSTNAME = process.env.HOSTNAME
-
-server.listen(PORT, () => {
-	console.log(`Server is listening on ${HOSTNAME}:${PORT}`)
-})
+server.listen(PORT, () => {console.log(`Server is listening on ${HOSTNAME}:${PORT}`)})
