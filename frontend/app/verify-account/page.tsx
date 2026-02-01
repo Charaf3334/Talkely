@@ -107,6 +107,9 @@ const page = () => {
 	const handleClick = async () => {
 		setFinalCode(finalCode.trim())
 		let hasError = false
+		const token = localStorage.getItem('token')
+		if (!token)
+			return
 		setisDisabled(true)
 		if (finalCode === '' || finalCode.length !== 4)
 		{
@@ -125,7 +128,10 @@ const page = () => {
 			{
 				const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/verify-account`, {
 					method: 'POST',
-					headers: {'Content-Type': 'application/json'},
+					headers: {
+						Authorization: `Bearer ${token}`,
+						'Content-Type': 'application/json'
+					},
 					body: JSON.stringify({email: user?.email, otp: finalCode})
 				})
 				const data = await res.json()
@@ -147,12 +153,18 @@ const page = () => {
 	}
 
 	const handleResendingEmail = async () => {
+		const token = localStorage.getItem('token')
+		if (!token)
+			return
 		setisDisabled(true)
 		try
 		{
 			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/resend-verification-email`, {
 				method: 'POST',
-				headers: {'Content-Type': 'application/json'},
+				headers: {
+						Authorization: `Bearer ${token}`,
+						'Content-Type': 'application/json'
+				},
 				body: JSON.stringify({email: user?.email})
 			})
 			const data = await res.json()

@@ -1,6 +1,6 @@
 'use client'
 
-import { BiCog, BiLock, BiTrash, BiX, BiCamera, BiLogoGmail, BiUser } from 'react-icons/bi'
+import { BiCog, BiLock, BiTrash, BiX, BiCamera, BiLogoGmail, BiUser, BiShow, BiHide } from 'react-icons/bi'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -22,6 +22,9 @@ const page = () => {
 	const [errorMessage, setErrorMessage] = useState<string>('')
 	const fileInputRef = useRef<HTMLInputElement | null>(null)
 	const [uploading, setUploading] = useState<boolean>(false)
+	const [step, setStep] = useState<number>(1)
+	const [typee, setType] = useState<string>('password')
+	const [passFocused, setPassFocused] = useState<boolean>(false)
 
 	useEffect(() => {
 		const checkToken = async () => {
@@ -134,6 +137,13 @@ const page = () => {
 		}
 	}
 
+	const changePasswordType = () => {
+		if (typee === 'password')
+			setType('text')
+		else
+			setType('password')
+	}
+
 	return (
 		<div className='flex flex-col justify-center items-center px-4 py-8 min-h-screen pt-16 md:pt-0'>
 			{!tokenChecked ? (
@@ -142,54 +152,76 @@ const page = () => {
 				</div>
 			) : (
 				<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
-					<div className='flex flex-col items-center justify-center gap-3'>
-						<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
-							<BiCog size={24} />
+					{step === 0 && (
+						<div className='flex flex-col items-center justify-center gap-3'>
+							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+								<BiCog size={24} />
+							</div>
+							<div className='text-center mb-3'>
+								<h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Profile Settings</h1>
+								<p className='text-gray-400 text-sm'>Here you can change your profile settings for Talkely</p>
+							</div>
+							<div className='w-40 h-40 rounded-full overflow-hidden relative cursor-pointer' onMouseEnter={() => setIsHovering(true)} onMouseLeave={() => setIsHovering(false)} onClick={handleChangePicture}>
+								{currentUser?.avatar_url ? (
+									<img src={currentUser?.avatar_url} className='w-full h-full object-cover rounded-full hover:opacity-80 transition-opacity duration-200' />
+								) : (
+									<div className='flex items-center justify-center w-full h-full bg-linear-to-r from-orange-500 to-pink-400'>
+										<p className='text-8xl'>{getAvatarText(currentUser?.username)}</p>
+									</div>
+								)}
+								{isHovering && (
+									<div className='absolute inset-0 bg-black/80 flex flex-col items-center justify-center rounded-full transition-all duration-200'>
+										<BiCamera size={50}/>
+										<span className='text-[#f1f7ed] font-medium text-md'>{currentUser?.avatar_url ? "Change Picture" : "Set Picture"}</span>
+									</div>
+								)}
+								{uploading && (
+									<div className='absolute inset-0 flex items-center justify-center bg-black/50 rounded-full'>
+										<div className='w-8 h-8 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin'></div>
+									</div>
+								)}
+							</div>
+							<div className='flex flex-col w-full gap-4 mt-6'>
+								<button onClick={() => setStep(1)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
+									<BiLock size={20}/> 
+									Change Password
+								</button>
+								<button onClick={() => setStep(2)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
+									<BiLogoGmail size={20}/> 
+									Change Email
+								</button>
+								<button onClick={() => setStep(3)}  className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
+									<BiUser size={20}/> 
+									Change Username
+								</button>
+								<button onClick={() => setShowDeletePopup(true)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-linear-to-r from-orange-500 to-pink-400 hover:bg-linear-to-r hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] rounded-lg font-medium transition'>
+									<BiTrash size={20}/> 
+									Delete Account
+								</button>
+							</div>
+							<input type="file" accept='image/*' ref={fileInputRef} className='hidden' onChange={handleFileChange} disabled={uploading}/>
 						</div>
-						<div className='text-center mb-3'>
-							<h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Profile Settings</h1>
-							<p className='text-gray-400 text-sm'>Here you can change your profile settings for Talkely</p>
-						</div>
-						<div className='w-40 h-40 rounded-full overflow-hidden relative cursor-pointer' onMouseEnter={() => setIsHovering(true)} onMouseLeave={() => setIsHovering(false)} onClick={handleChangePicture}>
-							{currentUser?.avatar_url ? (
-								<img src={currentUser?.avatar_url} className='w-full h-full object-cover rounded-full hover:opacity-80 transition-opacity duration-200' />
-							) : (
-								<div className='flex items-center justify-center w-full h-full bg-linear-to-r from-orange-500 to-pink-400'>
-									<p className='text-8xl'>{getAvatarText(currentUser?.username)}</p>
+					)}
+					{step === 1 && (
+						<div className='flex flex-col items-center justify-center gap-3'>
+							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+								<BiLock size={24} />
+							</div>
+							<div className='text-center mb-3'>
+								<h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Change password</h1>
+								<p className='text-gray-400 text-sm'>Set up your new password for Talkely</p>
+							</div>
+							<div className={`w-full flex items-center border border-gray-500 rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+								<input placeholder='New password' type={typee} onFocus={() => setPassFocused(true)} onBlur={() => setPassFocused(false)} className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white' />
+								<div onClick={changePasswordType} className="cursor-pointer mx-3 text-gray-500">
+									{typee === 'password' ? 
+										<BiShow size={20} className={`transition-colors duration-300 ${passFocused ? 'text-orange-500' : 'text-gray-500'}`}/> : 
+										<BiHide size={20} className={`transition-colors duration-300 ${passFocused ? 'text-orange-500' : 'text-gray-500'}`}/>
+									}
 								</div>
-							)}
-							{isHovering && (
-								<div className='absolute inset-0 bg-black/80 flex flex-col items-center justify-center rounded-full transition-all duration-200'>
-									<BiCamera size={50}/>
-									<span className='text-[#f1f7ed] font-medium text-md'>{currentUser?.avatar_url ? "Change Picture" : "Set Picture"}</span>
-								</div>
-							)}
-							{uploading && (
-								<div className='absolute inset-0 flex items-center justify-center bg-black/50 rounded-full'>
-									<div className='w-8 h-8 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin'></div>
-								</div>
-							)}
+							</div>
 						</div>
-						<div className='flex flex-col w-full gap-4 mt-6'>
-							<button className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
-								<BiLock size={20}/> 
-								Change Password
-							</button>
-							<button className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
-								<BiLogoGmail size={20}/> 
-								Change Email
-							</button>
-							<button className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
-								<BiUser size={20}/> 
-								Change Username
-							</button>
-							<button onClick={() => setShowDeletePopup(true)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-linear-to-r from-orange-500 to-pink-400 hover:bg-linear-to-r hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] rounded-lg font-medium transition'>
-								<BiTrash size={20}/> 
-								Delete Account
-							</button>
-						</div>
-						<input type="file" accept='image/*' ref={fileInputRef} className='hidden' onChange={handleFileChange} disabled={uploading}/>
-					</div>
+					)}
 				</div>
 			)}
 			{showDeletePopup && (

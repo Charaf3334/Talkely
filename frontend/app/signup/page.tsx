@@ -244,64 +244,64 @@ const Page = () => {
 				</div>
 				<div className="flex flex-col gap-4">
 					<div>
-					<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${nameFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-						<input 
-						type="text" 
-						placeholder='Username'
-						value={username}
-						onChange={(e) => setUsername(e.target.value)}
-						onFocus={() => setNameFocused(true)}
-						onBlur={() => setNameFocused(false)}
-						className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
-						<BiSolidUser size={20} className={`mx-3 transition-colors duration-300 ${nameFocused ? 'text-orange-500' : 'text-gray-500'}`}/>
-					</div>
-					{usernameError && <p className="text-sm text-[#ff3333] font-bold">* {usernameErrorMsg}</p>}
-					</div>
-					<div>
-					<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-					<input 
-						type="email" 
-						placeholder="Email address" 
-						value={email}
-						onChange={(e) => setEmail(e.target.value)}
-						onFocus={() => setEmailFocused(true)}
-						onBlur={() => setEmailFocused(false)}
-						className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
-					<BiLogoGmail size={20} className={`mx-3 transition-colors duration-300 ${emailFocused ? 'text-orange-500' : 'text-gray-500'}`} />
-					</div>
-					{emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
-					</div>
-					<div>
-					<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-						<input 
-						type={typee} 
-						placeholder="Password"
-						value={password}
-						onFocus={() => setPassFocused(true)}
-						onBlur={() => setPassFocused(false)}
-						onChange={(e) => checkPasswordStrength(e.target.value)}
-						className="w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white"/>
-						<div onClick={handleClick} className="cursor-pointer mx-3">
-						{typee === 'password' ? 
-							<BiShow size={20} className={`transition-colors duration-300 ${passFocused ? 'text-orange-500' : 'text-gray-500'}`} /> : 
-							<BiHide size={20} className={`transition-colors duration-300 ${passFocused ? 'text-orange-500' : 'text-gray-500'}`} />
-						}
+						<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${nameFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+							<input 
+								type="text" 
+								placeholder='Username'
+								value={username}
+								onChange={(e) => setUsername(e.target.value)}
+								onFocus={() => setNameFocused(true)}
+								onBlur={() => setNameFocused(false)}
+								className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
+							<BiSolidUser size={20} className={`mx-3 transition-colors duration-300 ${nameFocused ? 'text-orange-500' : 'text-gray-500'}`}/>
 						</div>
+						{usernameError && <p className="text-sm text-[#ff3333] font-bold">* {usernameErrorMsg}</p>}
 					</div>
-					{passwordError && <p className="text-sm text-[#ff3333] font-bold">* {passwordErrorMsg}</p>}
-					{passwordStrength > 0 && (
-						<div className='mt-2'>
-						<div className='flex gap-1 mb-1'>
-							{[1, 2, 3, 4].map((level) => (
-							<div
-								key={level}
-								className={`h-1 flex-1 rounded-full transition-all duration-300 ${level <= passwordStrength ? getStrengthColor() : 'bg-gray-700'}`}/>))}
+					<div>
+						<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+							<input 
+								type="email" 
+								placeholder="Email address" 
+								value={email}
+								onChange={(e) => setEmail(e.target.value)}
+								onFocus={() => setEmailFocused(true)}
+								onBlur={() => setEmailFocused(false)}
+								className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
+							<BiLogoGmail size={20} className={`mx-3 transition-colors duration-300 ${emailFocused ? 'text-orange-500' : 'text-gray-500'}`} />
+						</div>
+						{emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
+					</div>
+					<div>
+						<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+							<input 
+								type={typee} 
+								placeholder="Password"
+								value={password}
+								onFocus={() => setPassFocused(true)}
+								onBlur={() => setPassFocused(false)}
+								onChange={(e) => checkPasswordStrength(e.target.value)}
+								className="w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white"/>
+							<div onClick={handleClick} className="cursor-pointer mx-3">
+								{typee === 'password' ? 
+									<BiShow size={20} className={`transition-colors duration-300 ${passFocused ? 'text-orange-500' : 'text-gray-500'}`} /> : 
+									<BiHide size={20} className={`transition-colors duration-300 ${passFocused ? 'text-orange-500' : 'text-gray-500'}`} />
+								}
 							</div>
-						<p className={`text-xs ${passwordStrength <= 2 ? 'text-yellow-500' : 'text-green-500'}`}>
-							{getStrengthText()}
-						</p>
 						</div>
-					)}
+						{passwordError && <p className="text-sm text-[#ff3333] font-bold">* {passwordErrorMsg}</p>}
+						{passwordStrength > 0 && (
+							<div className='mt-2'>
+								<div className='flex gap-1 mb-1'>
+									{[1, 2, 3, 4].map((level) => (
+									<div
+										key={level}
+										className={`h-1 flex-1 rounded-full transition-all duration-300 ${level <= passwordStrength ? getStrengthColor() : 'bg-gray-700'}`}/>))}
+									</div>
+								<p className={`text-xs ${passwordStrength <= 2 ? 'text-yellow-500' : 'text-green-500'}`}>
+									{getStrengthText()}
+								</p>
+							</div>
+						)}
 					</div>
 					<button 
 					onClick={handleSubmit}
