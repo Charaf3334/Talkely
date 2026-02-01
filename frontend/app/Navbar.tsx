@@ -5,8 +5,6 @@ import { BiLogIn, BiGroup, BiLogOut, BiCog, BiUser } from 'react-icons/bi'
 import Link from 'next/link'
 import { AnimatePresence, motion } from "framer-motion"
 import { usePathname } from 'next/navigation'
-import Image from 'next/image'
-import { useRouter } from "next/navigation"
 
 interface User 
 {
@@ -22,7 +20,6 @@ const Navbar = () => {
   const [entered, setIsEntered] = useState<boolean>(false)
   const [user, setUser] = useState<User | null>(null)
   const [waiting, setWaiting] = useState<boolean>(true)
-  const router = useRouter()
 
   	const getAvatarText = (text: string | undefined) => {
 		if (text)
@@ -85,7 +82,7 @@ const Navbar = () => {
   }
 
   return (
-    <div className='fixed top-0 left-0 right-0 flex justify-between items-center h-16 backdrop-blur-md bg-[#030717] z-50 border-b border-white/5'>
+    <div className='fixed top-0 left-0 right-0 flex justify-between items-center h-16 backdrop-blur-md bg-transparent z-50 border-b border-gray-700/50'>
         {waiting 
         ? 
         <span></span> 
@@ -104,13 +101,13 @@ const Navbar = () => {
                     </div>
                     <AnimatePresence>
                         {isOpen && (
-                            <motion.div className='absolute top-16 left-0 w-full flex flex-col text-[#f1f7ed] z-40'
+                            <motion.div className='absolute top-16 left-0 w-full flex flex-col text-[#f1f7ed] z-40 shadow-md'
                                 initial={{opacity: 0, y: -10}} animate={{opacity: 1, y: 0}} exit={{opacity: 0, y: -10}} transition={{duration: 0.4, ease: "easeOut" }}>
-                                <Link href={'/signup'} className='flex items-center backdrop-blur-lg bg-[#030717] border border-white/5' onClick={() => setIsOpen(!isOpen)}>
+                                <Link href={'/signup'} className='flex items-center backdrop-blur-lg bg-[#080d23] border border-white/5' onClick={() => setIsOpen(!isOpen)}>
                                     <div className='w-full p-2'>Sign up</div>
                                     <BiGroup size={20} className='mr-3'/>
                                 </Link>
-                                <Link href={'/login'} className='flex items-center backdrop-blur-lg bg-[#030717] border border-white/5' onClick={() => setIsOpen(!isOpen)}>
+                                <Link href={'/login'} className='flex items-center backdrop-blur-lg bg-[#080d23] border border-white/5' onClick={() => setIsOpen(!isOpen)}>
                                     <div className='w-full p-2'>Log in</div>
                                     <BiLogIn size={20} className='mr-3'/>
                                 </Link>

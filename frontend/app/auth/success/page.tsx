@@ -15,9 +15,7 @@ const AuthSuccess = () => {
             router.replace('/chat')
         }
         else
-        {
             router.replace('/')
-        }
     }, [])
 
     return (

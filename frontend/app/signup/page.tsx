@@ -329,8 +329,8 @@ const Page = () => {
 				<div className="text-center mt-6 text-gray-400">
 					Already have an account? 
 					<Link href={'/login'}
-					className="ml-1 cursor-pointer font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 transition-all duration-300">
-					Log In
+						className="ml-1 cursor-pointer font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 transition-all duration-300">
+						Log In
 					</Link>
 				</div>
 			</>

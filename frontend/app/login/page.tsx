@@ -141,48 +141,48 @@ const Page = () => {
       :
       <>
         <div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
-          <div className='text-center mb-6'>
-            <h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Welcome Back!</h1>
-            <p className='text-gray-400 text-sm'>Please enter your personal details</p>
-          </div>
-          <div className='flex flex-col gap-4'>
-            <div>
-              <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-                <input 
-                  type="text"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onFocus={() => setEmailFocused(true)}
-                  onBlur={() => setEmailFocused(false)}
-                  placeholder='Email address'
-                  className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
-                <BiLogoGmail size={20} className={`mx-3 transition-colors duration-300 text-gray-500 ${emailFocused ? 'text-orange-500' : ''}`}/>
-              </div>
-              {emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
-            </div>
-            <div>
-              <div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-                <input 
-                  type={typee}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onFocus={() => setPassFocused(true)}
-                  onBlur={() => setPassFocused(false)}
-                  placeholder="Password"
-                  className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
-                <div className="cursor-pointer mx-3" onClick={handleClick}>
-                  {typee === 'password' ? <BiShow size={20} className={`transition-colors duration-300 text-gray-500 ${passFocused ? 'text-orange-500' : ''}`}/> : 
-                    <BiHide size={20} className={`transition-colors duration-300 text-gray-500 ${passFocused ? 'text-orange-500' : ''}`}/>}
-                </div>
-              </div>
-              {passwordError && <p className="text-sm text-[#ff3333] font-bold">* {passwordErrorMsg}</p>}
-            </div>
-            <span>
-              <Link href={'/forgot-password'} className="text-gray-400 text-sm hover:underline cursor-pointer">Forgot Password?</Link>
-            </span>
-            <button onClick={handleSubmit} disabled={notDisable} className={`py-3 rounded-lg bg-linear-to-r ${!notDisable ? "from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500" : "from-orange-500/50 to-pink-400/50 font-semibold cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50"} transition-colors duration-300 ease-in`}>
-              {!notDisable ? "Log In" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
-            </button>
+			<div className='text-center mb-6'>
+				<h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Welcome Back!</h1>
+				<p className='text-gray-400 text-sm'>Please enter your personal details</p>
+			</div>
+			<div className='flex flex-col gap-4'>
+				<div>
+					<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+						<input 
+						type="text"
+						value={email}
+						onChange={(e) => setEmail(e.target.value)}
+						onFocus={() => setEmailFocused(true)}
+						onBlur={() => setEmailFocused(false)}
+						placeholder='Email address'
+						className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
+						<BiLogoGmail size={20} className={`mx-3 transition-colors duration-300 text-gray-500 ${emailFocused ? 'text-orange-500' : ''}`}/>
+					</div>
+					{emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
+				</div>
+				<div>
+					<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+						<input 
+						type={typee}
+						value={password}
+						onChange={(e) => setPassword(e.target.value)}
+						onFocus={() => setPassFocused(true)}
+						onBlur={() => setPassFocused(false)}
+						placeholder="Password"
+						className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
+						<div className="cursor-pointer mx-3" onClick={handleClick}>
+						{typee === 'password' ? <BiShow size={20} className={`transition-colors duration-300 text-gray-500 ${passFocused ? 'text-orange-500' : ''}`}/> : 
+							<BiHide size={20} className={`transition-colors duration-300 text-gray-500 ${passFocused ? 'text-orange-500' : ''}`}/>}
+						</div>
+					</div>
+					{passwordError && <p className="text-sm text-[#ff3333] font-bold">* {passwordErrorMsg}</p>}
+				</div>
+				<span>
+					<Link href={'/forgot-password'} className="text-gray-400 text-sm hover:underline cursor-pointer">Forgot Password?</Link>
+				</span>
+				<button onClick={handleSubmit} disabled={notDisable} className={`py-3 rounded-lg bg-linear-to-r ${!notDisable ? "from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500" : "from-orange-500/50 to-pink-400/50 font-semibold cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50"} transition-colors duration-300 ease-in`}>
+					{!notDisable ? "Log In" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
+				</button>
           </div>
           <div className="flex items-center gap-3 my-6">
             <div className="flex-1 h-px bg-gray-700"></div>

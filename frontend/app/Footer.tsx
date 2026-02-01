@@ -7,7 +7,7 @@ import Tooltip from "./Tooltip"
 const Footer = () => {
   const createdDate = 2025
   return (
-    <footer className="flex items-center justify-around h-16 border-t border-white/5 bg-[#030717] backdrop-blur-md">
+    <footer className="flex items-center justify-around h-16 border-t border-gray-700/50 bg-transparent backdrop-blur-md">
       <p className="text-sm md:text-md text-gray-500">© {createdDate} - {new Date().getFullYear()} Talkely. All rights reserved.</p>
       <Tooltip text="Project repository">
         <Link href={'https://github.com/Charaf3334/Talkely'} target="_blank">

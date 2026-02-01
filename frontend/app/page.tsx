@@ -7,7 +7,8 @@ import { motion } from "motion/react"
 import Footer from "./Footer"
 import { useRouter } from "next/navigation"
 
-interface User {
+interface User 
+{
   username: string
 }
 

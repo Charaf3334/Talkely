@@ -347,135 +347,135 @@ const Page = () => {
 		:
 		<>
 			{steps === 1 && (
-			<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
-				<div className='flex flex-col items-center justify-center gap-5'>
-				<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
-					<BiFingerprint size={24}/>
-				</div>
-				<div className='flex flex-col items-center gap-2'>
-					<h1 className='text-2xl font-semibold'>Forgot your password?</h1>
-					<p className='text-gray-400 text-sm text-center'>Enter your email for instructions.</p>
-				</div>
-				<div className='w-full'>
-					<div className='relative w-full mt-2'>
-					<input 
-						type="email"
-						value={email}
-						onChange={(e) => setEmail(e.target.value)}
-						placeholder='Your email' 
-						onFocus={() => setEmailFocused(true)}
-						onBlur={() => setEmailFocused(false)}
-						className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
-					<BiLogoGmail size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${emailFocused ? 'text-orange-500' : 'text-gray-400'}`} />
+				<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
+					<div className='flex flex-col items-center justify-center gap-5'>
+						<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+							<BiFingerprint size={24}/>
+						</div>
+						<div className='flex flex-col items-center gap-2'>
+							<h1 className='text-2xl font-semibold'>Forgot your password?</h1>
+							<p className='text-gray-400 text-sm text-center'>Enter your email for instructions.</p>
+						</div>
+						<div className='w-full'>
+							<div className='relative w-full mt-2'>
+								<input 
+									type="email"
+									value={email}
+									onChange={(e) => setEmail(e.target.value)}
+									placeholder='Your email' 
+									onFocus={() => setEmailFocused(true)}
+									onBlur={() => setEmailFocused(false)}
+									className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
+								<BiLogoGmail size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${emailFocused ? 'text-orange-500' : 'text-gray-400'}`} />
+							</div>
+							{emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
+						</div>
+						<button onClick={handleFirstClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 cursor-pointer to-pink-400 hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
+							{!notDisable ? "Send 4-digit code" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
+						</button>
 					</div>
-					{emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
-				</div>
-				<button onClick={handleFirstClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 cursor-pointer to-pink-400 hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
-					{!notDisable ? "Send 4-digit code" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
-				</button>
-				</div>
 			</div>
 			)}
 			{steps === 2 && (
-			<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
-				<div className='flex flex-col items-center justify-center gap-5'>
-					<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
-						<BiMessageAltDetail size={24} />
+				<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
+					<div className='flex flex-col items-center justify-center gap-5'>
+						<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+							<BiMessageAltDetail size={24} />
+						</div>
+						<div className='flex flex-col items-center gap-2'>
+							<h1 className='text-2xl font-semibold'>Enter your code</h1>
+							<p className='text-gray-400 text-sm text-center'>We sent a code to <span className='font-bold'>{email}</span>.</p>
+						</div>
+						<div className='flex gap-2'>
+							{otp.map((value, i) => (
+							<input key={i} maxLength={1} ref={refs[i]} value={value} onPaste={handlePaste} onChange={(e) => handleChange(e, i)} onKeyDown={(e) => handleKey(e, i)} onFocus={() => handleFocus(i)} onBlur={handleBlur} 
+								className={`w-14 h-14 text-center text-2xl border rounded-2xl outline-none ${focusedIndex === i ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} transition-colors duration-300`}/>
+							))}
+						</div>
+						{codeError && <p className="text-sm text-[#ff3333] font-bold">* {codeErrorMsg}</p>}
+						<p className='text-sm text-gray-400'>Didn&apos;t receive the email?<span onClick={handleFirstClick} className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
+						<button onClick={handleSecondClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 to-pink-400 cursor-pointer hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
+							{!notDisable ? "Submit" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
+						</button>
 					</div>
-					<div className='flex flex-col items-center gap-2'>
-						<h1 className='text-2xl font-semibold'>Enter your code</h1>
-						<p className='text-gray-400 text-sm text-center'>We sent a code to <span className='font-bold'>{email}</span>.</p>
-					</div>
-					<div className='flex gap-2'>
-						{otp.map((value, i) => (
-						<input key={i} maxLength={1} ref={refs[i]} value={value} onPaste={handlePaste} onChange={(e) => handleChange(e, i)} onKeyDown={(e) => handleKey(e, i)} onFocus={() => handleFocus(i)} onBlur={handleBlur} 
-							className={`w-14 h-14 text-center text-2xl border rounded-2xl outline-none ${focusedIndex === i ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} transition-colors duration-300`}/>
-						))}
-					</div>
-					{codeError && <p className="text-sm text-[#ff3333] font-bold">* {codeErrorMsg}</p>}
-					<p className='text-sm text-gray-400'>Didn&apos;t receive the email?<span onClick={handleFirstClick} className='ml-1 text-[#f1f7ed] underline cursor-pointer'>CLick to resend</span></p>
-					<button onClick={handleSecondClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 to-pink-400 cursor-pointer hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
-						{!notDisable ? "Submit" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
-					</button>
 				</div>
-			</div>
 			)}
 			{steps === 3 && (
-			<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
-				<div className='flex flex-col items-center justify-center gap-5'>
-				<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
-					<BiLock size={24} />
-				</div>
-				<div className='flex flex-col items-center gap-2'>
-					<h1 className='text-2xl font-semibold'>Set new password</h1>
-					<p className='text-gray-400 text-sm text-center'>Enter a strong password.</p>
-				</div>
-				<div className='w-full mt-2'>
-					<div className='relative'>
-					<input 
-						type={passwordType}
-						value={password}
-						onChange={(e) => checkPasswordStrength(e.target.value)}
-						placeholder='Password'
-						onFocus={() => setPasswordFocused(true)}
-						onBlur={() => setPasswordFocused(false)}
-						className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${passwordFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
-					<div onClick={handlePasswordType} className='cursor-pointer'>
-						{passwordType === "password" ? <BiShow size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${passwordFocused ? 'text-orange-500' : 'text-gray-400'}`} /> : <BiHide size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${passwordFocused ? 'text-orange-500' : 'text-gray-400'}`} />}
-					</div>
-					</div>
-					{passwordError && <p className="text-sm text-[#ff3333] font-bold">* {passwordErrorMsg}</p>}
-					{passwordStrength > 0 && (
-					<div className='mt-2'>
-						<div className='flex gap-1 mb-1'>
-						{[1, 2, 3, 4].map((level) => (
-							<div
-							key={level}
-							className={`h-1 flex-1 rounded-full transition-all duration-300 ${level <= passwordStrength ? getStrengthColor() : 'bg-gray-700'}`}/>))}
+				<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
+					<div className='flex flex-col items-center justify-center gap-5'>
+						<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+							<BiLock size={24} />
+						</div>
+						<div className='flex flex-col items-center gap-2'>
+							<h1 className='text-2xl font-semibold'>Set new password</h1>
+							<p className='text-gray-400 text-sm text-center'>Enter a strong password.</p>
+						</div>
+						<div className='w-full mt-2'>
+							<div className='relative'>
+								<input 
+									type={passwordType}
+									value={password}
+									onChange={(e) => checkPasswordStrength(e.target.value)}
+									placeholder='Password'
+									onFocus={() => setPasswordFocused(true)}
+									onBlur={() => setPasswordFocused(false)}
+									className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${passwordFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
+								<div onClick={handlePasswordType} className='cursor-pointer'>
+									{passwordType === "password" ? <BiShow size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${passwordFocused ? 'text-orange-500' : 'text-gray-400'}`} /> : <BiHide size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${passwordFocused ? 'text-orange-500' : 'text-gray-400'}`} />}
+								</div>
 							</div>
-						<p className={`text-xs ${passwordStrength <= 2 ? 'text-yellow-500' : 'text-green-500'}`}>
-						{getStrengthText()}
-						</p>
+							{passwordError && <p className="text-sm text-[#ff3333] font-bold">* {passwordErrorMsg}</p>}
+							{passwordStrength > 0 && (
+								<div className='mt-2'>
+									<div className='flex gap-1 mb-1'>
+										{[1, 2, 3, 4].map((level) => (
+											<div
+											key={level}
+											className={`h-1 flex-1 rounded-full transition-all duration-300 ${level <= passwordStrength ? getStrengthColor() : 'bg-gray-700'}`}/>))}
+									</div>
+									<p className={`text-xs ${passwordStrength <= 2 ? 'text-yellow-500' : 'text-green-500'}`}>
+										{getStrengthText()}
+									</p>
+								</div>)
+							}
+						</div>
+						<div className='w-full'>
+							<div className='relative'>
+								<input 
+									type={confirmPasswordType}
+									value={confirmPassword}
+									onChange={(e) => setConfirmPassword(e.target.value)}
+									placeholder='Confirm password'
+									onFocus={() => setConfirmPasswordFocused(true)}
+									onBlur={() => setConfirmPasswordFocused(false)}
+									className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${confirmPasswordFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
+								<div onClick={handleConfirmPasswordType} className='cursor-pointer'>
+									{confirmPasswordType === "password" ? <BiShow size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${confirmPasswordFocused ? 'text-orange-500' : 'text-gray-400'}`} /> : <BiHide size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${confirmPasswordFocused ? 'text-orange-500' : 'text-gray-400'}`} />}
+								</div>
+							</div>
+							{confirmpasswordError && <p className="text-sm text-[#ff3333] font-bold">* {confirmpasswordErrorMsg}</p>}
+						</div>
+					<button onClick={handleThirdClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 to-pink-400 cursor-pointer hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
+						{!notDisable ? "Set new password" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
+					</button>
 					</div>
-				)}
 				</div>
-				<div className='w-full'>
-					<div className='relative'>
-					<input 
-						type={confirmPasswordType}
-						value={confirmPassword}
-						onChange={(e) => setConfirmPassword(e.target.value)}
-						placeholder='Confirm password'
-						onFocus={() => setConfirmPasswordFocused(true)}
-						onBlur={() => setConfirmPasswordFocused(false)}
-						className={`border border-gray-400/30 bg-white/5 backdrop-blur-sm text-[#f1f7ed] placeholder:text-gray-500 outline-none ${confirmPasswordFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : ''} w-full pl-4 pr-12 py-3 rounded-2xl transition-colors duration-300`} />
-					<div onClick={handleConfirmPasswordType} className='cursor-pointer'>
-						{confirmPasswordType === "password" ? <BiShow size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${confirmPasswordFocused ? 'text-orange-500' : 'text-gray-400'}`} /> : <BiHide size={20} className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${confirmPasswordFocused ? 'text-orange-500' : 'text-gray-400'}`} />}
-					</div>
-					</div>
-					{confirmpasswordError && <p className="text-sm text-[#ff3333] font-bold">* {confirmpasswordErrorMsg}</p>}
-				</div>
-				<button onClick={handleThirdClick} disabled={notDisable} className={`w-full mt-2 px-6 py-3 rounded-2xl bg-linear-to-r ${!notDisable ? 'from-orange-500 to-pink-400 cursor-pointer hover:from-pink-400 hover:to-orange-500' : 'from-orange-500/50 to-pink-400/50 cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50'} text-[#f1f7ed] font-medium transition-colors duration-300`}>
-					{!notDisable ? "Set new password" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
-				</button>
-				</div>
-			</div>
 			)}
 			{steps === 4 && (
-			<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
-				<div className='flex flex-col items-center justify-center gap-5'>
-				<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
-					<BiBadgeCheck size={24} />
+				<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl'>
+					<div className='flex flex-col items-center justify-center gap-5'>
+						<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+							<BiBadgeCheck size={24} />
+						</div>
+						<div className='flex flex-col items-center gap-2'>
+							<h1 className='text-2xl font-semibold'>All done!</h1>
+							<p className='text-gray-400 text-sm text-center'>Your password has been reset.</p>
+						</div>
+						<Link href={'/'} className='w-full cursor-pointer text-center mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
+							Go Back Home
+						</Link>
+					</div>
 				</div>
-				<div className='flex flex-col items-center gap-2'>
-					<h1 className='text-2xl font-semibold'>All done!</h1>
-					<p className='text-gray-400 text-sm text-center'>Your password has been reset.</p>
-				</div>
-				<Link href={'/'} className='w-full cursor-pointer text-center mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
-					Go Back Home
-				</Link>
-				</div>
-			</div>
 			)}
 		</>
 		}

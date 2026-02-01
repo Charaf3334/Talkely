@@ -4,7 +4,8 @@ import { BiMessageAltDetail } from "react-icons/bi"
 import { useEffect, useState, useRef, ChangeEvent, KeyboardEvent } from "react"
 import { useRouter } from "next/navigation"
 
-interface User {
+interface User 
+{
 	username: string,
 	email: string
 }
@@ -162,8 +163,8 @@ const page = () => {
 			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/resend-verification-email`, {
 				method: 'POST',
 				headers: {
-						Authorization: `Bearer ${token}`,
-						'Content-Type': 'application/json'
+					Authorization: `Bearer ${token}`,
+					'Content-Type': 'application/json'
 				},
 				body: JSON.stringify({email: user?.email})
 			})
@@ -192,7 +193,8 @@ const page = () => {
 		let lastIndex = -1
 		const digits = code.split('')
 		digits.forEach((digit, i) => {
-			if (i < 4 && /^\d$/.test(digit)) {
+			if (i < 4 && /^\d$/.test(digit)) 
+			{
 				newOtp[i] = digit
 				lastIndex = i
 			}
