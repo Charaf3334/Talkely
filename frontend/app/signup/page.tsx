@@ -304,10 +304,10 @@ const Page = () => {
 						)}
 					</div>
 					<button 
-					onClick={handleSubmit}
-					disabled={notDisable}
-					className={`py-3 rounded-lg ${!notDisable ? "bg-linear-to-r from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500" : "bg-linear-to-r from-orange-500/50 to-pink-400/50 font-semibold cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50"}  transition-colors duration-300 ease-in`}>
-					{!notDisable ? "Sign Up" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
+						onClick={handleSubmit}
+						disabled={notDisable}
+						className={`py-3 rounded-lg ${!notDisable ? "bg-linear-to-r from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500" : "bg-linear-to-r from-orange-500/50 to-pink-400/50 font-semibold cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50"}  transition-colors duration-300 ease-in`}>
+						{!notDisable ? "Sign Up" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
 					</button>
 				</div>
 				<div className="flex items-center gap-3 my-6">

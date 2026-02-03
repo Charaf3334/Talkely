@@ -22,9 +22,11 @@ const page = () => {
 	const [errorMessage, setErrorMessage] = useState<string>('')
 	const fileInputRef = useRef<HTMLInputElement | null>(null)
 	const [uploading, setUploading] = useState<boolean>(false)
-	const [step, setStep] = useState<number>(1)
+	const [step, setStep] = useState<number>(0)
 	const [typee, setType] = useState<string>('password')
 	const [passFocused, setPassFocused] = useState<boolean>(false)
+	const [passwordStrength, setPasswordStrength] = useState<number>(0)
+	const [password, setPassword] = useState<string>("")
 
 	useEffect(() => {
 		const checkToken = async () => {
@@ -144,6 +146,53 @@ const page = () => {
 			setType('password')
 	}
 
+	const checkPasswordStrength = (password: string) => {
+		setPassword(password)
+		let strength = 0
+		if (password.length >= 8) 
+			strength++
+		if (/[a-z]/.test(password) && /[A-Z]/.test(password)) 
+			strength++
+		if (/[0-9]/.test(password)) 
+			strength++
+		if (/[^a-zA-Z0-9]/.test(password)) 
+			strength++
+		setPasswordStrength(strength)
+  	}
+
+  	const getStrengthColor = () => {
+		if (passwordStrength === 0) 
+			return 'bg-gray-300'
+		if (passwordStrength === 1) 
+			return 'bg-red-500'
+		if (passwordStrength === 2) 
+			return 'bg-yellow-500'
+		if (passwordStrength === 3) 
+			return 'bg-blue-500'
+		return 'bg-green-500'
+  	}
+
+  	const getStrengthText = () => {
+		if (passwordStrength === 0) 
+			return ''
+		if (passwordStrength === 1)
+			return 'Weak'
+		if (passwordStrength === 2) 
+			return 'Fair'
+		if (passwordStrength === 3) 
+			return 'Good'
+		return 'Strong'
+  	}
+
+	const handleSubmitNewPassword = async () => {
+		setPassword(password.trim())
+		if (!password)
+			return
+		if (passwordStrength !== 4)
+			return
+		// here handle submitting password to backend
+	}
+
 	return (
 		<div className='flex flex-col justify-center items-center px-4 py-8 min-h-screen pt-16 md:pt-0'>
 			{!tokenChecked ? (
@@ -212,7 +261,7 @@ const page = () => {
 								<p className='text-gray-400 text-sm'>Set up your new password for Talkely</p>
 							</div>
 							<div className={`w-full flex items-center border border-gray-500 rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-								<input placeholder='New password' type={typee} onFocus={() => setPassFocused(true)} onBlur={() => setPassFocused(false)} className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white' />
+								<input placeholder='New password' type={typee} value={password} onChange={(e) => checkPasswordStrength(e.target.value)} onFocus={() => setPassFocused(true)} onBlur={() => setPassFocused(false)} className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white' />
 								<div onClick={changePasswordType} className="cursor-pointer mx-3 text-gray-500">
 									{typee === 'password' ? 
 										<BiShow size={20} className={`transition-colors duration-300 ${passFocused ? 'text-orange-500' : 'text-gray-500'}`}/> : 
@@ -220,6 +269,25 @@ const page = () => {
 									}
 								</div>
 							</div>
+							{passwordStrength > 0 && (
+								<div className='mt-2 w-full'>
+									<div className='flex gap-1 mb-1'>
+										{[1, 2, 3, 4].map((level) => (
+										<div
+											key={level}
+											className={`h-1 flex-1 rounded-full transition-all duration-300 ${level <= passwordStrength ? getStrengthColor() : 'bg-gray-700'}`}/>))}
+										</div>
+									<p className={`text-xs ${passwordStrength <= 2 ? 'text-yellow-500' : 'text-green-500'}`}>
+										{getStrengthText()}
+									</p>
+								</div>
+							)}
+							<button onClick={handleSubmitNewPassword} className='w-full py-3 cursor-pointer rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>
+								Submit
+							</button>
+							<button onClick={() => setStep(0)} className='w-full py-3 cursor-pointer rounded-2xl bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 transition-colors duration-300 ease-in'>
+								Back to Settings
+							</button>
 						</div>
 					)}
 				</div>
