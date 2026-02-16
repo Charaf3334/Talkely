@@ -357,6 +357,16 @@ authRouter.post('/upload', verifyToken, upload.single('image'), async (req, res)
 	}
 })
 
+authRouter.get('/auth-provider', verifyToken, async (req, res) => {
+	const email = req.user.email
+	if (!email)
+		return res.status(400).json({error: 'No email is provided'})
+	const result = await pool.query('SELECT auth_provider FROM users WHERE email = $1', [email])
+	if (result.rows.length === 0)
+		return res.status(404).json({error: 'No user is using this email'})
+	return res.status(200).json({auth_provider: result.rows[0].auth_provider})
+})
+
 authRouter.post('/change-password', verifyToken, async (req, res) => {
 	const user = req.user
 	if (!req.body)

@@ -435,8 +435,8 @@ const Page = () => {
 														? (
 															<>
 																<div className="relative">
-																	<div className="ml-2 w-10 h-10">
-																		<img src={user.avatar_url} onError={() => handleSearchAvatarError(user.username)} className="rounded-full"/>
+																	<div className="ml-2 w-10 h-10 rounded-full overflow-hidden">
+																		<img src={user.avatar_url} onError={() => handleSearchAvatarError(user.username)} className="w-full h-full object-cover rounded-full"/>
 																	</div>
 																	<div className={`w-3 h-3 ${user.is_online ? 'bg-green-500' : 'bg-gray-500'} border-2 border-[#030717] rounded-full absolute left-9 bottom-0`}></div>
 																</div>

@@ -1,8 +1,9 @@
 'use client'
 
-import { BiCog, BiLock, BiTrash, BiX, BiCamera, BiLogoGmail, BiUser, BiShow, BiHide } from 'react-icons/bi'
+import { BiCog, BiLock, BiTrash, BiX, BiCamera, BiLogoGmail, BiUser, BiShow, BiHide, BiBadgeCheck } from 'react-icons/bi'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 
 interface User 
 {
@@ -40,6 +41,8 @@ const page = () => {
 	const [username, setUsername] = useState<string>('')
 	const [usernameError, setUsernameError] = useState<boolean>(false)
 	const [usernameErrorMsg, setUsernameErrorMsg] = useState<string>('')
+	const [isGoogleAuth, setIsGoogleAuth] = useState<boolean>(false)
+	const [showPasswordSuccess, setShowPasswordSuccess] = useState<boolean>(false)
 
 	useEffect(() => {
 		const checkToken = async () => {
@@ -58,7 +61,7 @@ const page = () => {
 				const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-account-verified`, {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ email: data.user.email })
+					body: JSON.stringify({email: data.user.email})
 				})
 				const verifyData = await result.json()
 				if (result.status !== 200 || !verifyData.is_verified) 
@@ -77,7 +80,16 @@ const page = () => {
 				router.replace('/login')
 			}
 		}
+		const retrieveAuthProvider = async () => {
+			const token = localStorage.getItem('token')
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/auth-provider`, {
+				headers: {Authorization: `Bearer ${token}`}
+			})
+			const data = await res.json()
+			data.auth_provider === 'google' ? setIsGoogleAuth(true) : setIsGoogleAuth(false)
+		}
 		checkToken()
+		retrieveAuthProvider()
 	}, [])
 
 	const handleDeleteAccount = async () => {
@@ -233,6 +245,7 @@ const page = () => {
 		}
 		setPassError(false)
 		setPassErrorMsg('')
+		setStep(2)
 		// here handle submitting password to backend
 	}
 
@@ -320,15 +333,19 @@ const page = () => {
 								)}
 							</div>
 							<div className='flex flex-col w-full gap-4 mt-6'>
-								<button onClick={() => setStep(1)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
-									<BiLock size={20}/> 
-									Change Password
-								</button>
-								<button onClick={() => setStep(2)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
-									<BiLogoGmail size={20}/> 
-									Change Email
-								</button>
-								<button onClick={() => setStep(3)}  className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
+								{!isGoogleAuth && (
+									<button onClick={() => setStep(1)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
+										<BiLock size={20}/> 
+										Change Password
+									</button>
+								)}
+								{!isGoogleAuth && (
+									<button onClick={() => setStep(3)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
+										<BiLogoGmail size={20}/> 
+										Change Email
+									</button>
+								)}
+								<button onClick={() => setStep(5)}  className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 rounded-lg font-medium transition-colors duration-300'>
 									<BiUser size={20}/> 
 									Change Username
 								</button>
@@ -389,6 +406,23 @@ const page = () => {
 					{step === 2 && (
 						<div className='flex flex-col items-center justify-center gap-3'>
 							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+								<BiBadgeCheck size={24} />
+							</div>
+							<div className='flex flex-col items-center gap-2'>
+								<h1 className='text-2xl font-semibold'>All done!</h1>
+								<p className='text-gray-400 text-sm text-center'>Your new password is set successfully.</p>
+							</div>
+							<Link href={'/'} className='w-full cursor-pointer text-center mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
+								Go Back Home
+							</Link>
+							<button onClick={() => setStep(0)} className='w-full py-3 cursor-pointer rounded-2xl bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 transition-colors duration-300 ease-in'>
+								Back to Settings
+							</button>
+						</div>
+					)}
+					{step === 3 && (
+						<div className='flex flex-col items-center justify-center gap-3'>
+							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
 								<BiLogoGmail size={24}/>
 							</div>
 							<div className='text-center mb-3'>
@@ -410,7 +444,7 @@ const page = () => {
 							</button>
 						</div>
 					)}
-					{step === 3 && (
+					{step === 5 && (
 						<div className='flex flex-col items-center justify-center gap-3'>
 							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
 								<BiUser size={24}/>
