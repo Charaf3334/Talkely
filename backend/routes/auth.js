@@ -130,7 +130,6 @@ authRouter.post('/signup', async (req, res) => {
 	res.status(201).json({result: "User created!", token: token})
 })
 
-// i think hadi tahia khs ykon fiha middleware
 authRouter.post('/verify-account', verifyToken, async (req, res) => {
 	if (!req.body)
 		return res.status(400).json({error: 'No body is provided'})
@@ -178,7 +177,6 @@ authRouter.post('/is-account-verified', async (req, res) => {
 	res.status(200).json({is_verified: result.rows[0].is_verified})
 })
 
-// i think hadi tahia khs ykon fiha middleware
 authRouter.post('/resend-verification-email', verifyToken, async (req, res) => {
 	if (!req.body)
 		return res.status(400).json({error: 'No body is provided'})
@@ -438,7 +436,7 @@ authRouter.post('/change-username', verifyToken, async (req, res) => {
 })
 
 // hadi khsha tkon DELETE request 
-authRouter.post('/delete-account', verifyToken, async (req, res) => {
+authRouter.delete('/delete-account', verifyToken, async (req, res) => {
 
 })
 

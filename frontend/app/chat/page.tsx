@@ -37,6 +37,7 @@ interface SearchUser
 	avatar_url: string | null
 	email?: string
 	is_online?: boolean
+	is_verified?: boolean
 }
 
 interface CurrentUser
@@ -76,7 +77,6 @@ const Page = () => {
 	useEffect(() => {
 		if (!socket)
 			return
-
 		const handleNewMessage = (data: any) => {
 			const isMine = data.senderEmail === currentUser?.email
 			setConversations(prev => {
@@ -190,7 +190,7 @@ const Page = () => {
 			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/members?conversationID=${conversationId}`, {headers: { Authorization: `Bearer ${token}`}})
 			if (res.status === 200)
 			{
-				const data: { members: SearchUser[] } = await res.json()
+				const data: {members: SearchUser[]} = await res.json()
 				const otherUser = data.members.find(m => m.username !== currentUser.username)
 				if (otherUser)
 				{

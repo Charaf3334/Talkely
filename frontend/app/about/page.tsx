@@ -27,6 +27,7 @@ const Page = () => {
 			}
 		}
 	}
+	
 	return (
 		<motion.div className="flex flex-col items-center justify-center text-center min-h-screen pt-16 px-4" initial='hidden' animate='show' variants={container}>
 			<article className="w-full max-w-4xl flex flex-col items-center gap-6 mt-10 mb-10">

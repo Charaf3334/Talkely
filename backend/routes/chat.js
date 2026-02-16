@@ -160,12 +160,13 @@ chatRouter.get('/search', verifyToken, async (req, res) => {
 		if (!username)
 			return res.status(400).json({error: 'No username is provided'})
 		const users = []
-		const result = await pool.query(`SELECT username, avatar_url, email, CASE WHEN last_seen_at > NOW() - INTERVAL '2 minutes' THEN true ELSE false END AS is_online FROM users WHERE username ILIKE $1`, [`%${username}%`])
+		const result = await pool.query(`SELECT username, avatar_url, email, is_verified, CASE WHEN last_seen_at > NOW() - INTERVAL '2 minutes' THEN true ELSE false END AS is_online FROM users WHERE username ILIKE $1`, [`%${username}%`])
 		const rows = result.rows
 		if (rows.length === 0)
 			return res.status(404).json({error: 'No users found'})
 		rows.forEach((row) => {
-			users.push({username: row.username, avatar_url: row.avatar_url, email: row.email, is_online: row.is_online})
+			if (row.is_verified)
+				users.push({username: row.username, avatar_url: row.avatar_url, email: row.email, is_online: row.is_online, is_verified: row.is_verified})
 		})
 		return res.status(200).json({users: users})
 	}

@@ -24,9 +24,22 @@ const page = () => {
 	const [uploading, setUploading] = useState<boolean>(false)
 	const [step, setStep] = useState<number>(0)
 	const [typee, setType] = useState<string>('password')
+	const [confirmedPasswordType, setConfirmedPasswordType] = useState<string>('password')
 	const [passFocused, setPassFocused] = useState<boolean>(false)
+	const [confirmedPasswordFocused, setConfirmedPasswordFocused] = useState<boolean>(false)
+	const [emailFocused, setEmailFocused] = useState<boolean>(false)
+	const [usernameFocused, setUsernameFocused] = useState<boolean>(false)
 	const [passwordStrength, setPasswordStrength] = useState<number>(0)
 	const [password, setPassword] = useState<string>("")
+	const [passError, setPassError] = useState<boolean>(false)
+	const [passErrorMsg, setPassErrorMsg] = useState<string>('')
+	const [confirmedPassword, setConfirmedPassword] = useState<string>('')
+	const [email, setEmail] = useState<string>("")
+	const [emailError, setEmailError] = useState<boolean>(false)
+	const [emailErrorMsg, setEmailErrorMsg] = useState<string>("")
+	const [username, setUsername] = useState<string>('')
+	const [usernameError, setUsernameError] = useState<boolean>(false)
+	const [usernameErrorMsg, setUsernameErrorMsg] = useState<string>('')
 
 	useEffect(() => {
 		const checkToken = async () => {
@@ -146,6 +159,13 @@ const page = () => {
 			setType('password')
 	}
 
+	const changeConfirmedPasswordType = () => {
+		if (confirmedPasswordType === 'password')
+			setConfirmedPasswordType('text')
+		else
+			setConfirmedPasswordType('password')
+	}
+
 	const checkPasswordStrength = (password: string) => {
 		setPassword(password)
 		let strength = 0
@@ -185,12 +205,81 @@ const page = () => {
   	}
 
 	const handleSubmitNewPassword = async () => {
-		setPassword(password.trim())
-		if (!password)
+		const Password = password.trim()
+		const ConfirmPassword = confirmedPassword.trim()
+		if (!Password)
+		{
+			setPassError(true)
+			setPassErrorMsg("Please enter your new password")
 			return
+		}
+		if (!ConfirmPassword)
+		{
+			setPassError(true)
+			setPassErrorMsg("Please confirm your new password")
+			return
+		}
 		if (passwordStrength !== 4)
+		{
+			setPassError(true)
+			setPassErrorMsg("Please enter a strong password")
 			return
+		}
+		if (Password !== ConfirmPassword)
+		{
+			setPassError(true)
+			setPassErrorMsg("The two passwords don't match")
+			return
+		}
+		setPassError(false)
+		setPassErrorMsg('')
 		// here handle submitting password to backend
+	}
+
+	const handleSubmitNewEmail = async () => {
+		const Email = email.trim()
+		if (!Email)
+		{
+			setEmailError(true)
+			setEmailErrorMsg("Please enter your new email")
+			return
+		}
+		if (!/^\S+@\S+\.\S+$/.test(Email))
+		{
+			setEmailError(true)
+			setEmailErrorMsg("Please enter a valid email address")
+			return
+		}
+		setEmailError(false)
+		setEmailErrorMsg('')
+		// handle submitting email
+	}
+
+	const handleSubmitNewUsername = async () => {
+		const userName = username.trim()
+		if (!userName)
+		{
+			setUsernameError(true)
+			setUsernameErrorMsg("Please enter your username")
+			return
+		}
+		if (!/^[A-Za-z0-9_]+$/.test(userName))
+		{
+			setUsernameError(true)
+			setUsernameErrorMsg("Only letters, numbers, and _ are allowed in the username.")
+			return
+		}
+		if (!(userName.length >= 8 && userName.length <= 32))
+		{
+			setUsernameError(true)
+			if (userName.length < 8)
+				setUsernameErrorMsg("Username must be at least 8 characters long")
+			else if (userName.length > 32)
+				setUsernameErrorMsg("Username cannot exceed 32 characters")
+		}
+		setUsernameError(false)
+		setUsernameErrorMsg('')
+		// handle submitting email
 	}
 
 	return (
@@ -282,7 +371,62 @@ const page = () => {
 									</p>
 								</div>
 							)}
+							<div className={`w-full flex items-center border border-gray-500 rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${confirmedPasswordFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+								<input type={confirmedPasswordType} placeholder='Confirm new password' value={confirmedPassword} onChange={(e) => setConfirmedPassword(e.target.value)} onFocus={() => setConfirmedPasswordFocused(true)} onBlur={() => setConfirmedPasswordFocused(false)} className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white' />
+								<div onClick={changeConfirmedPasswordType} className='cursor-pointer mx-3 text-gray-500'>
+									{confirmedPasswordType === 'password' ? <BiShow size={20} className={`transition-colors duration-300 ${confirmedPasswordFocused ? 'text-orange-500' : 'text-gray-500'}`}/> : <BiHide size={20} className={`transition-colors duration-300 ${confirmedPasswordFocused ? 'text-orange-500' : 'text-gray-500'}`}/>}
+								</div>
+							</div>
+							{passError && <p className="text-sm text-[#ff3333] font-bold">* {passErrorMsg}</p>}
 							<button onClick={handleSubmitNewPassword} className='w-full py-3 cursor-pointer rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>
+								Submit
+							</button>
+							<button onClick={() => setStep(0)} className='w-full py-3 cursor-pointer rounded-2xl bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 transition-colors duration-300 ease-in'>
+								Back to Settings
+							</button>
+						</div>
+					)}
+					{step === 2 && (
+						<div className='flex flex-col items-center justify-center gap-3'>
+							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+								<BiLogoGmail size={24}/>
+							</div>
+							<div className='text-center mb-3'>
+								<h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Change email</h1>
+								<p className='text-gray-400 text-sm'>Set up your new email for Talkely</p>
+							</div>
+							<div className={`w-full flex items-center border border-gray-500 rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+								<input type="text" value={email} onChange={(e) => setEmail(e.target.value)} placeholder='New email' onFocus={() => setEmailFocused(true)} onBlur={() => setEmailFocused(false)} className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white' />
+								<div className='mx-3 text-gray-500'>
+									<BiLogoGmail size={20} className={`transition-colors duration-300 ${emailFocused ? 'text-orange-500' : 'text-gray-500'}`}/>
+								</div>
+							</div>
+							{emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
+							<button onClick={handleSubmitNewEmail} className='w-full py-3 cursor-pointer rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>
+								Submit
+							</button>
+							<button onClick={() => setStep(0)} className='w-full py-3 cursor-pointer rounded-2xl bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 transition-colors duration-300 ease-in'>
+								Back to Settings
+							</button>
+						</div>
+					)}
+					{step === 3 && (
+						<div className='flex flex-col items-center justify-center gap-3'>
+							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+								<BiUser size={24}/>
+							</div>
+							<div className='text-center mb-3'>
+								<h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Change username</h1>
+								<p className='text-gray-400 text-sm'>Set up your new username for Talkely</p>
+							</div>
+							<div className={`w-full flex items-center border border-gray-500 rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${usernameFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
+								<input type="text" placeholder='New username' value={username} onChange={(e) => setUsername(e.target.value)} onFocus={() => setUsernameFocused(true)} onBlur={() => setUsernameFocused(false)} className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
+								<div className='mx-3 text-gray-500'>
+									<BiUser size={20} className={`transition-colors duration-300 ${usernameFocused ? 'text-orange-500' : 'text-gray-500'}`} />
+								</div>
+							</div>
+							{usernameError && <p className='text-sm text-[#ff3333] font-bold'>* {usernameErrorMsg}</p>}
+							<button onClick={handleSubmitNewUsername} className='w-full py-3 cursor-pointer rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>
 								Submit
 							</button>
 							<button onClick={() => setStep(0)} className='w-full py-3 cursor-pointer rounded-2xl bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 transition-colors duration-300 ease-in'>

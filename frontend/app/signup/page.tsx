@@ -100,13 +100,13 @@ const Page = () => {
   }
 
   const handleSubmit = async () => {
-	setUsername(username.trim())
-	setEmail(email.trim())
-	setPassword(password.trim())
+	const Username = username.trim()
+	const Email = email.trim()
+	const Password = password.trim()
 	setnotDisable(true)
-    if (username === '' || email === '' || password === '')
+    if (Username === '' || Email === '' || Password === '')
     {
-      if (username === '')
+      if (Username === '')
       {
         setUsernameError(true)
         setUsernameErrorMsg("Please enter your username")
@@ -115,21 +115,21 @@ const Page = () => {
       {
         setUsernameError(false)
         setUsernameErrorMsg("")
-        if (!/^[A-Za-z0-9_]+$/.test(username))
+        if (!/^[A-Za-z0-9_]+$/.test(Username))
         {
           setUsernameError(true)
           setUsernameErrorMsg("Only letters, numbers, and _ are allowed in the username")
         }
-        if (!(username.length >= 8 && username.length <= 32))
+        if (!(Username.length >= 8 && Username.length <= 32))
         {
           setUsernameError(true)
-          if (username.length < 8)
+          if (Username.length < 8)
             setUsernameErrorMsg("Username must be at least 8 characters long")
-          else if (username.length > 32)
+          else if (Username.length > 32)
             setUsernameErrorMsg("Username cannot exceed 32 characters")
         }
       }
-      if (email === '')
+      if (Email === '')
       {
         setEmailError(true)
         setemailErrorMsg("Please enter your email address")
@@ -138,13 +138,13 @@ const Page = () => {
       {
         setEmailError(false)
         setemailErrorMsg("")
-        if (!/^\S+@\S+\.\S+$/.test(email))
+        if (!/^\S+@\S+\.\S+$/.test(Email))
         {
           setEmailError(true)
           setemailErrorMsg("Please enter a valid email address")
         }
       }
-      if (password === '')
+      if (Password === '')
       {
         setPasswordError(true)
         setpasswordErrorMsg("Please enter your password")
@@ -169,22 +169,22 @@ const Page = () => {
       setemailErrorMsg("")
       setPasswordError(false)
       setpasswordErrorMsg("")
-      if (!/^[A-Za-z0-9_]+$/.test(username))
+      if (!/^[A-Za-z0-9_]+$/.test(Username))
       {
         setUsernameError(true)
         setUsernameErrorMsg("Only letters, numbers, and _ are allowed in the username.")
 		hasError = true
       }
-      if (!(username.length >= 8 && username.length <= 32))
+      if (!(Username.length >= 8 && Username.length <= 32))
       {
         setUsernameError(true)
-        if (username.length < 8)
+        if (Username.length < 8)
           setUsernameErrorMsg("Username must be at least 8 characters long")
-        else if (username.length > 32)
+        else if (Username.length > 32)
           setUsernameErrorMsg("Username cannot exceed 32 characters")
 		hasError = true
       }
-      if (!/^\S+@\S+\.\S+$/.test(email))
+      if (!/^\S+@\S+\.\S+$/.test(Email))
       {
         setEmailError(true)
         setemailErrorMsg("Please enter a valid email address")
@@ -203,7 +203,7 @@ const Page = () => {
 			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/signup`, {
 				method: 'POST',
 				headers: {'Content-Type': 'application/json'},
-				body: JSON.stringify({username: username, email: email, password: password})
+				body: JSON.stringify({username: Username, email: Email, password: Password})
 			})
 			const data = await res.json()
 			if (Math.trunc(res.status / 100) == 4)

@@ -7,15 +7,21 @@ import Tooltip from "./Tooltip"
 const Footer = () => {
   const createdDate = 2025
   return (
-    <footer className="flex items-center justify-around h-16 border-t border-gray-700/50 bg-transparent backdrop-blur-md">
-      <p className="text-sm md:text-md text-gray-500">© {createdDate} - {new Date().getFullYear()} Talkely. All rights reserved.</p>
-      <Tooltip text="Project repository">
-        <Link href={'https://github.com/Charaf3334/Talkely'} target="_blank">
-          <BiLogoGithub size={20} className="text-gray-500 hover:text-gray-500/80 transition-all duration-300"/>
-        </Link>
-      </Tooltip>
-    </footer>
-  )
+		<footer className="flex md:flex-row flex-col items-center justify-around h-16 border-t border-gray-700/50 bg-transparent backdrop-blur-md">
+			<p className="text-sm md:text-md text-gray-500">© {createdDate} - {new Date().getFullYear()} Talkely. All rights reserved.</p>
+			<div className="flex text-gray-500 gap-2 items-center">
+				<Link href={'/privacy-policy'}>
+					<span className="text-sm md:text-md hover:text-gray-500/80 transition-all duration-300 hover:underline hover:underline-offset-1">Privacy Policy</span>
+				</Link>
+				<span>|</span>
+				<Tooltip text="Project repository">
+					<Link href={'https://github.com/Charaf3334/Talkely'} target="_blank">
+						<BiLogoGithub size={20} className="hover:text-gray-500/80 transition-all duration-300"/>
+					</Link>
+				</Tooltip>
+			</div>
+    	</footer>
+  	)
 }
 
 export default Footer
