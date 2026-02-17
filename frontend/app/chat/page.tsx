@@ -522,7 +522,7 @@ const Page = () => {
 				{selectedChat 
 				? (
 				<>
-					<div className='p-[15px] border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between relative z-10'>
+					<div className='p-[14.5px] border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between relative z-10'>
 						<div className='flex items-center gap-3'>
 							<button onClick={handleCloseChat} className='md:hidden p-2 hover:bg-white/5 rounded-lg transition-colors duration-300'>
 								<BiArrowBack size={24} className='text-gray-400' />

@@ -1,7 +1,7 @@
 import express from 'express'
 import pool from '../utils/db.js'
 import bcrypt from 'bcrypt'
-import { sendEmailToVerify, sendForgotPasswordEmail } from '../utils/mailer.js'
+import { sendEmailToVerify, sendForgotPasswordEmail, sendOldChangingEmail, sendNewChangingEmail } from '../utils/mailer.js'
 import { OAuth2Client } from 'google-auth-library'
 import jwt from 'jsonwebtoken'
 import { verifyToken } from '../middlewares/mid_auth.js'
@@ -129,7 +129,7 @@ authRouter.post('/signup', async (req, res) => {
 	await sendEmailToVerify(email, username, OTP)
 	res.status(201).json({result: "User created!", token: token})
 })
-
+ 
 authRouter.post('/verify-account', verifyToken, async (req, res) => {
 	if (!req.body)
 		return res.status(400).json({error: 'No body is provided'})
@@ -408,13 +408,19 @@ authRouter.post('/change-email', verifyToken, async (req, res) => {
 		return res.status(400).json({error: 'Please enter a valid email'})
 	const result = await pool.query('SELECT email FROM users WHERE email = $1', [email])
 	if (result.rows.length)
+	{
+		if (result.rows[0].email === user.email)
+			return res.status(403).json({error: 'You need to choose a new email address, not your current one'})
 		return res.status(403).json({error: 'Another user is using this email'})
+	}
 	const userResult = await pool.query('SELECT auth_provider FROM users WHERE email = $1', [user.email])
 	if (userResult.rows[0].auth_provider === 'google')
 		return res.status(403).json({error: 'Users logged in with Google cannot change their email'})
-	// send verification email here and generate otp
-	await pool.query('UPDATE users SET email = $1, is_verified = $2 WHERE email = $3', [email, false, user.email])
-	return res.status(200).json({result: 'Email changed successfully'})
+	await sendOldChangingEmail(user.email, email, user.username)
+	await sendNewChangingEmail(user.email, email, user.username)
+	const token = jwt.sign({username: user.username, email: email}, jwtSecret, {expiresIn: '1d'})
+	await pool.query('UPDATE users SET email = $1 WHERE email = $2', [email, user.email])
+	return res.status(200).json({result: 'Email changed successfully', token: token})
 })
 
 authRouter.post('/change-username', verifyToken, async (req, res) => {
@@ -440,14 +446,43 @@ authRouter.post('/change-username', verifyToken, async (req, res) => {
 	}
 	const result = await pool.query('SELECT username FROM users WHERE username = $1', [username])
 	if (result.rows.length)
+	{
+		if (result.rows[0].username === user.username)
+			return res.status(403).json({error: 'You need to choose a new username, not your current one'})
 		return res.status(403).json({error: 'Another user is using this username'})
+	}
+	const token = jwt.sign({username: username, email: user.email}, jwtSecret, {expiresIn: '1d'})
 	await pool.query('UPDATE users SET username = $1 WHERE email = $2', [username, user.email])
-	return res.status(200).json({result: 'Username changed successfully'})
+	return res.status(200).json({result: 'Username changed successfully', token: token})
 })
 
-// hadi khsha tkon DELETE request 
 authRouter.delete('/delete-account', verifyToken, async (req, res) => {
-
+	const user = req.user
+	let deleteConvMembers = false
+	let deleteConv = false
+	let deleteMessages = false
+	let convID
+	let result = await pool.query('SELECT id FROM users WHERE email = $1', [user.email])
+	if (result.rows.length === 0)
+		return res.status(404).json({error: 'No user is available with entered credentials'})
+	const userID = result.rows[0].id
+	result = await pool.query('SELECT conversation_id FROM conversation_members WHERE user_id = $1', [userID])
+	if (result.rows.length)
+	{
+		convID = result.rows[0].conversation_id
+		deleteConvMembers = true
+	}
+	result = await pool.query('SELECT type FROM conversations WHERE id = $1', [convID])
+	if (result.rows.length)
+	{
+		if (result.rows[0].type === 'dm')
+			deleteConv = true
+		// group to be handled later
+	}
+	result = await pool.query('SELECT 1 FROM messages WHERE conversation_id = $1', [convID])
+	if (result.rows.length)
+		deleteMessages = true
+	
 })
 
 export default authRouter

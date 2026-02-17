@@ -42,7 +42,7 @@ const page = () => {
 	const [usernameError, setUsernameError] = useState<boolean>(false)
 	const [usernameErrorMsg, setUsernameErrorMsg] = useState<string>('')
 	const [isGoogleAuth, setIsGoogleAuth] = useState<boolean>(false)
-	const [showPasswordSuccess, setShowPasswordSuccess] = useState<boolean>(false)
+	const [isSending, setIsSending] = useState<boolean>(false)
 
 	useEffect(() => {
 		const checkToken = async () => {
@@ -60,7 +60,7 @@ const page = () => {
 				const data = await res.json()
 				const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-account-verified`, {
 					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
+					headers: {'Content-Type': 'application/json'},
 					body: JSON.stringify({email: data.user.email})
 				})
 				const verifyData = await result.json()
@@ -94,14 +94,12 @@ const page = () => {
 
 	const handleDeleteAccount = async () => {
 		const token = localStorage.getItem('token')
-		if (!token) 
-			return
 		const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/delete-account`, {
 			method: 'DELETE',
 			headers: {Authorization: `Bearer ${token}`}
 		})
 		setShowDeletePopup(false)
-		if (res.ok) 
+		if (res.status === 204) 
 		{
 			localStorage.removeItem('token')
 			router.replace('/signup')
@@ -217,69 +215,137 @@ const page = () => {
   	}
 
 	const handleSubmitNewPassword = async () => {
+		setIsSending(true)
 		const Password = password.trim()
 		const ConfirmPassword = confirmedPassword.trim()
+		const token = localStorage.getItem('token')
 		if (!Password)
 		{
 			setPassError(true)
 			setPassErrorMsg("Please enter your new password")
+			setIsSending(false)
 			return
 		}
 		if (!ConfirmPassword)
 		{
 			setPassError(true)
 			setPassErrorMsg("Please confirm your new password")
+			setIsSending(false)
 			return
 		}
 		if (passwordStrength !== 4)
 		{
 			setPassError(true)
 			setPassErrorMsg("Please enter a strong password")
+			setIsSending(false)
 			return
 		}
 		if (Password !== ConfirmPassword)
 		{
 			setPassError(true)
 			setPassErrorMsg("The two passwords don't match")
+			setIsSending(false)
 			return
 		}
 		setPassError(false)
 		setPassErrorMsg('')
-		setStep(2)
-		// here handle submitting password to backend
+		try
+		{
+			const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/change-password`, {
+				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${token}`,
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({password: Password, confirmedPassword: ConfirmPassword})
+			})
+			const data = await result.json()
+			if (result.status === 200)
+			{
+				setPassword('')
+				setConfirmedPassword('')
+				setPasswordStrength(0)
+				setStep(2)
+			}
+			else
+			{
+				setPassError(true)
+				setPassErrorMsg(data.error)
+			}
+			setIsSending(false)
+		}
+		catch (error)
+		{
+
+		}
 	}
 
 	const handleSubmitNewEmail = async () => {
+		setIsSending(true)
 		const Email = email.trim()
+		const token = localStorage.getItem('token')
 		if (!Email)
 		{
 			setEmailError(true)
 			setEmailErrorMsg("Please enter your new email")
+			setIsSending(false)
 			return
 		}
 		if (!/^\S+@\S+\.\S+$/.test(Email))
 		{
 			setEmailError(true)
 			setEmailErrorMsg("Please enter a valid email address")
+			setIsSending(false)
 			return
 		}
 		setEmailError(false)
 		setEmailErrorMsg('')
-		// handle submitting email
+		try
+		{
+			const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/change-email`, {
+				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${token}`,
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({email: Email})
+			})
+			const data = await result.json()
+			if (result.status === 200)
+			{
+				setEmail('')
+				localStorage.setItem('token', data.token)
+				setStep(4)
+			}
+			else
+			{
+				setEmailError(true)
+				setEmailErrorMsg(data.error)
+			}
+			setIsSending(false)
+		}
+		catch (error)
+		{
+
+		}
 	}
 
 	const handleSubmitNewUsername = async () => {
+		setIsSending(true)
+		const token = localStorage.getItem('token')
 		const userName = username.trim()
 		if (!userName)
 		{
 			setUsernameError(true)
 			setUsernameErrorMsg("Please enter your username")
+			setIsSending(false)
 			return
 		}
 		if (!/^[A-Za-z0-9_]+$/.test(userName))
 		{
 			setUsernameError(true)
 			setUsernameErrorMsg("Only letters, numbers, and _ are allowed in the username.")
+			setIsSending(false)
 			return
 		}
 		if (!(userName.length >= 8 && userName.length <= 32))
@@ -289,10 +355,59 @@ const page = () => {
 				setUsernameErrorMsg("Username must be at least 8 characters long")
 			else if (userName.length > 32)
 				setUsernameErrorMsg("Username cannot exceed 32 characters")
+			setIsSending(false)
+			return
 		}
 		setUsernameError(false)
 		setUsernameErrorMsg('')
-		// handle submitting email
+		try
+		{
+			const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/change-username`, {
+				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${token}`,
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({username: userName})
+			})
+			const data = await result.json()
+			if (result.status === 200)
+			{
+				setUsername('')
+				localStorage.setItem('token', data.token)
+				setStep(6)
+			}
+			else
+			{
+				setUsernameError(true)
+				setUsernameErrorMsg(data.error)
+			}
+			setIsSending(false)
+		}
+		catch (error)
+		{
+
+		}
+	}
+
+	const successCode = (message: string) => {
+		return (
+			<div className='flex flex-col items-center justify-center gap-3'>
+				<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+					<BiBadgeCheck size={24} />
+				</div>
+				<div className='flex flex-col items-center gap-2'>
+					<h1 className='text-2xl font-semibold'>All done!</h1>
+					<p className='text-gray-400 text-sm text-center'>{message}</p>
+				</div>
+				<Link href={'/'} className='w-full cursor-pointer text-center mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
+					Go Back Home
+				</Link>
+				<button onClick={() => setStep(0)} className='w-full py-3 cursor-pointer rounded-2xl bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 transition-colors duration-300 ease-in'>
+					Back to Settings
+				</button>
+			</div>
+		)
 	}
 
 	return (
@@ -395,31 +510,15 @@ const page = () => {
 								</div>
 							</div>
 							{passError && <p className="text-sm text-[#ff3333] font-bold">* {passErrorMsg}</p>}
-							<button onClick={handleSubmitNewPassword} className='w-full py-3 cursor-pointer rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>
-								Submit
+							<button disabled={isSending} onClick={handleSubmitNewPassword} className={`w-full py-3 rounded-2xl bg-linear-to-r ${isSending ? 'from-orange-500/50 to-pink-400/50 hover:from-pink-400/50 hover:to-orange-500/50 cursor-not-allowed' : 'from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 cursor-pointer'} transition-colors duration-300 ease-in`}>
+								{!isSending ? 'Submit' : <div className='flex items-center justify-center'><div className='w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin'></div></div>}
 							</button>
 							<button onClick={() => setStep(0)} className='w-full py-3 cursor-pointer rounded-2xl bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 transition-colors duration-300 ease-in'>
 								Back to Settings
 							</button>
 						</div>
 					)}
-					{step === 2 && (
-						<div className='flex flex-col items-center justify-center gap-3'>
-							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
-								<BiBadgeCheck size={24} />
-							</div>
-							<div className='flex flex-col items-center gap-2'>
-								<h1 className='text-2xl font-semibold'>All done!</h1>
-								<p className='text-gray-400 text-sm text-center'>Your new password is set successfully.</p>
-							</div>
-							<Link href={'/'} className='w-full cursor-pointer text-center mt-2 px-6 py-3 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] font-medium transition-colors duration-300'>
-								Go Back Home
-							</Link>
-							<button onClick={() => setStep(0)} className='w-full py-3 cursor-pointer rounded-2xl bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 transition-colors duration-300 ease-in'>
-								Back to Settings
-							</button>
-						</div>
-					)}
+					{step === 2 && successCode('Your new password is set successfully.')}
 					{step === 3 && (
 						<div className='flex flex-col items-center justify-center gap-3'>
 							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
@@ -436,14 +535,15 @@ const page = () => {
 								</div>
 							</div>
 							{emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
-							<button onClick={handleSubmitNewEmail} className='w-full py-3 cursor-pointer rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>
-								Submit
+							<button disabled={isSending} onClick={handleSubmitNewEmail} className={`w-full py-3 rounded-2xl bg-linear-to-r ${isSending ? 'from-orange-500/50 to-pink-400/50 hover:from-pink-400/50 hover:to-orange-500/50 cursor-not-allowed' : 'from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 cursor-pointer'} transition-colors duration-300 ease-in`}>
+								{!isSending ? 'Submit' : <div className='flex items-center justify-center'><div className='w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin'></div></div>}
 							</button>
 							<button onClick={() => setStep(0)} className='w-full py-3 cursor-pointer rounded-2xl bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 transition-colors duration-300 ease-in'>
 								Back to Settings
 							</button>
 						</div>
 					)}
+					{step === 4 && successCode('Your new email is set successfully.')}
 					{step === 5 && (
 						<div className='flex flex-col items-center justify-center gap-3'>
 							<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
@@ -460,14 +560,15 @@ const page = () => {
 								</div>
 							</div>
 							{usernameError && <p className='text-sm text-[#ff3333] font-bold'>* {usernameErrorMsg}</p>}
-							<button onClick={handleSubmitNewUsername} className='w-full py-3 cursor-pointer rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>
-								Submit
+							<button disabled={isSending} onClick={handleSubmitNewUsername} className={`w-full py-3 rounded-2xl bg-linear-to-r ${isSending ? 'from-orange-500/50 to-pink-400/50 hover:from-pink-400/50 hover:to-orange-500/50 cursor-not-allowed' : 'from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 cursor-pointer'} transition-colors duration-300 ease-in`}>
+								{!isSending ? 'Submit' : <div className='flex items-center justify-center'><div className='w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin'></div></div>}
 							</button>
 							<button onClick={() => setStep(0)} className='w-full py-3 cursor-pointer rounded-2xl bg-white/10 hover:bg-white/20 text-[#f1f7ed] border border-white/10 transition-colors duration-300 ease-in'>
 								Back to Settings
 							</button>
 						</div>
 					)}
+					{step === 6 && successCode('Your new username is set successfully.')}
 				</div>
 			)}
 			{showDeletePopup && (
