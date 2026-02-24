@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from "react"
-import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiArrowBack, BiPlusCircle, BiSad } from "react-icons/bi"
+import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiArrowBack, BiMinusCircle, BiPlusCircle, BiSad, BiSolidTrash } from "react-icons/bi"
 import { motion } from "motion/react"
 import Tooltip from "../Tooltip"
 import { useRouter } from "next/navigation"
@@ -410,6 +410,14 @@ const Page = () => {
 		}
 	}
 
+	const handleClearChat = () => {
+
+	}
+
+	const handleDeleteChat = () => {
+		
+	}
+
 	return (
 		<motion.div className='flex h-screen pt-16 overflow-hidden bg-transparent'>
 		{!tokenChecked ? (
@@ -549,10 +557,19 @@ const Page = () => {
 								<BiDotsVerticalRounded size={24} className='text-gray-400' />
 							</button>
 							{dropdown && (
-								<div className="absolute top-full right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-xl overflow-hidden z-50">
-									<div onClick={handleCloseChat} className='cursor-pointer flex items-center justify-between text-sm text-neutral-200 hover:bg-white/10 hover:text-white transition-colors p-3'>
+								<div className="absolute top-full p-1 right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-xl overflow-hidden z-50">
+									<div onClick={handleCloseChat} className='cursor-pointer rounded-xl flex items-center justify-between text-sm text-neutral-200 hover:bg-white/10 hover:text-white transition-colors p-2'>
 										<span>Close chat</span>
 										<BiMessageAltX size={20} />
+									</div>
+									<div className="h-px bg-gray-400 mt-1 mb-1 ml-2 mr-2"></div>
+									<div onClick={handleClearChat} className='cursor-pointer rounded-xl flex items-center justify-between text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white transition-colors p-2'>
+										<span>Clear chat</span>
+										<BiMinusCircle size={20} />
+									</div>
+									<div onClick={handleDeleteChat} className='cursor-pointer rounded-xl flex items-center justify-between text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white transition-colors p-2'>
+										<span>Delete chat</span>
+										<BiSolidTrash size={20} />
 									</div>
 								</div>
 							)}

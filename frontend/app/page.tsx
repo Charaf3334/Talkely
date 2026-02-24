@@ -23,8 +23,6 @@ const page = () => {
   const [user, setUser] = useState<User | null>(null)
   const router = useRouter()
   const [isVerified, setIsverified] = useState<boolean>(false)
-  const [isHovering, setIsHovering] = useState<boolean>(false)
-  const [showAssistantChat, setShowAssistantChat] = useState<boolean>(false)
 
   useEffect(() => {
     const checkUser = async () => {
@@ -79,8 +77,6 @@ const page = () => {
     }
     checkUser()
   }, [])
-
-  console.log(showAssistantChat)
 
   return (
     <>
@@ -198,33 +194,6 @@ const page = () => {
 		}
 	</>
 	}
-		<div className='fixed bottom-0 right-0 flex justify-end items-end z-50'>
-			<div className='flex flex-col justify-end items-end gap-5 mr-10 mb-10'>
-				<div className={`${!showAssistantChat ? 'hidden' : ''} z-50 w-80 h-96 border border-gray-400 bg-[#070a20] rounded-2xl shadow-lg flex flex-col`}>
-					<div className='flex items-center justify-center bg-linear-to-r from-orange-500 to-pink-400 rounded-t-2xl py-2'>
-						<span className='text-center text-[#f1f7ed] text-xl font-bold'>AI-Assistant</span>
-					</div>
-					<div className='flex-1 overflow-y-auto p-3 flex flex-col gap-2'>
-						{messages.map((msg, i) => (
-							<div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-								<div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm text-[#f1f7ed] ${msg.role === 'user' ? 'bg-linear-to-r from-orange-500 to-pink-400 rounded-br-sm' : 'bg-[#0f1a2e] border border-gray-700 rounded-bl-sm'}`}>
-									{msg.content}
-								</div>
-							</div>
-						))}
-					</div>
-					<div className='p-3 border-t border-gray-700 flex items-center gap-2'>
-						<input type='text' placeholder='Type a message...' className='flex-1 bg-[#0f1a2e] border border-gray-700 rounded-xl px-3 py-2 text-sm text-[#f1f7ed] placeholder-gray-500 outline-none focus:border-orange-500 transition-colors duration-200'/>
-						<button className='flex cursor-pointer items-center justify-center w-8 h-8 rounded-full bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in-out text-white shrink-0'>
-							<BiSend size={16} />
-						</button>
-					</div>
-				</div>
-				<div onClick={() => setShowAssistantChat(!showAssistantChat)} onMouseEnter={() => setIsHovering(true)} onMouseLeave={() => setIsHovering(false)} className={`mb-10 flex cursor-pointer justify-center items-center text-white w-12 h-12 rounded-full bg-linear-to-l ${!isHovering ? 'from-orange-500 to-pink-400' : 'from-pink-400 to-orange-500'} shadow-lg transition-colors duration-300 ease-in-out`}>
-					{!showAssistantChat ? <BiChat size={22} className={`${!isHovering ? 'transition-transform duration-200 scale-100' : 'transition-transform duration-200 scale-110'}`} /> : <BiX size={28} className={`${!isHovering ? 'transition-transform duration-200 scale-100' : 'transition-transform duration-200 scale-110'}`} />}
-				</div>
-			</div>
-		</div>
       	<Footer />
     </>
   )
