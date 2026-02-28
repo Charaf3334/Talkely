@@ -75,7 +75,10 @@ const page = () => {
 					setUser(data.user)
 					res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-account-verified`, {
 						method: 'POST',
-						headers: {'Content-Type': 'application/json'},
+						headers: {
+							'Content-Type': 'application/json',
+							'Authorization': `Bearer ${token}`
+						},
 						body: JSON.stringify({email: data.user.email})
 					})
 					data = await res.json()

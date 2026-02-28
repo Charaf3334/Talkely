@@ -158,7 +158,7 @@ authRouter.post('/verify-account', verifyToken, async (req, res) => {
 	res.status(200).json({result: 'Account verified successfully'})
 })
 
-authRouter.post('/is-account-verified', async (req, res) => {
+authRouter.post('/is-account-verified', verifyToken, async (req, res) => {
 	if (!req.body)
 		return res.status(400).json({error: 'No body is provided'})
 	let {email} = req.body
@@ -171,6 +171,8 @@ authRouter.post('/is-account-verified', async (req, res) => {
 		return res.status(400).json({error: 'Email cannot be empty'})
 	if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
 		return res.status(403).json({error: 'Please enter a valid email address'})
+	if (email !== req.user.email)
+		return res.status(413).json({error: 'You are not allowed to see other users'})
 	const result = await pool.query('SELECT is_verified FROM users WHERE email = $1', [email])
 	if (result.rows.length === 0)
 		return res.status(403).json({error: 'Invalid email'})
