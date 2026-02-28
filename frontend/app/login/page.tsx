@@ -71,7 +71,7 @@ const Page = () => {
 			{
 				setemailError(false)
 				setemailErrorMsg("")
-				if (!/^\S+@\S+\.\S+$/.test(Email))
+				if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(Email))
 				{
 					setemailError(true)
 					setemailErrorMsg("Please enter a valid email address")
@@ -95,7 +95,7 @@ const Page = () => {
 			setemailErrorMsg("")
 			setpasswordError(false)
 			setpasswordErrorMsg("")
-			if (!/^\S+@\S+\.\S+$/.test(Email))
+			if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(Email))
 			{
 				setemailError(true)
 				setemailErrorMsg("Please enter a valid email address")

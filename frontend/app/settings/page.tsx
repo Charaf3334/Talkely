@@ -92,7 +92,7 @@ const page = () => {
 		retrieveAuthProvider()
 	}, [])
 
-	const handleDeleteAccount = async () => {
+	const handleDeleteAccount = async () => { // deleting the account is disabled for now until i figure out how to save deleted accounts in the database
 		const token = localStorage.getItem('token')
 		const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/delete-account`, {
 			method: 'DELETE',
@@ -291,7 +291,7 @@ const page = () => {
 			setIsSending(false)
 			return
 		}
-		if (!/^\S+@\S+\.\S+$/.test(Email))
+		if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(Email))
 		{
 			setEmailError(true)
 			setEmailErrorMsg("Please enter a valid email address")
@@ -464,7 +464,7 @@ const page = () => {
 									<BiUser size={20}/> 
 									Change Username
 								</button>
-								<button onClick={() => setShowDeletePopup(true)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-linear-to-r from-orange-500 to-pink-400 hover:bg-linear-to-r hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] rounded-lg font-medium transition'>
+								<button disabled={true} onClick={() => setShowDeletePopup(true)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-linear-to-r from-orange-500 to-pink-400 hover:bg-linear-to-r hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] rounded-lg font-medium transition'>
 									<BiTrash size={20}/> 
 									Delete Account
 								</button>

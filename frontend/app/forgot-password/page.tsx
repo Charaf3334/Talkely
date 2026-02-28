@@ -155,7 +155,7 @@ const Page = () => {
 		else
 		{
 			let hasError = false
-			if (!/^\S+@\S+\.\S+$/.test(email))
+			if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
 			{
 				setEmailError(true)
 				setEmailErrorMsg("Please enter a valid email address")
