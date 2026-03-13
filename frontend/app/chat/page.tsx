@@ -25,6 +25,7 @@ interface Conversation
 	created_at: string
 	last_message: string | null
 	last_message_time: string | null
+	last_message_sender_id?: number
 	other_username?: string | null
 	other_avatar?: string | null
 	other_is_online?: boolean
@@ -136,7 +137,6 @@ const Page = () => {
 					avatar_url: data.user.avatar_url || null
 				})
 				setTokenChecked(true)
-				await loadConversations()
 			}
 			catch (error)
 			{
@@ -145,9 +145,15 @@ const Page = () => {
 			}
 		}
 		checkToken()
+	}, [])
+
+	useEffect(() => {
+		if (!currentUser) 
+			return
+		loadConversations()
 		const interval = setInterval(loadConversations, 200)
 		return () => clearInterval(interval)
-	}, [])
+	}, [currentUser])
 
 	const loadConversations = async () => {
 		const token = localStorage.getItem('token')
@@ -161,10 +167,8 @@ const Page = () => {
 				const data = await res.json()
 				setConversations(prev => {
 					return data.conversations.map((newConv: Conversation) => {
-						const existing = prev.find(c => c.id === newConv.id)
-						if (existing && existing.last_message === newConv.last_message)
-							return {...newConv, last_message_is_you: existing.last_message_is_you}
-						return newConv
+						const lastMessageIsYou = newConv.last_message_sender_id === currentUser?.id
+						return {...newConv, last_message_is_you: lastMessageIsYou}
 					})
 				})
 			}
@@ -412,14 +416,7 @@ const Page = () => {
 			return newFormated
 		}
 	}
-
-	const handleClearChat = () => {
-
-	}
-
-	const handleDeleteChat = () => {
-		
-	}
+	
 
 	return (
 		<motion.div className='flex h-screen pt-16 overflow-hidden bg-transparent'>
@@ -560,19 +557,10 @@ const Page = () => {
 								<BiDotsVerticalRounded size={24} className='text-gray-400' />
 							</button>
 							{dropdown && (
-								<div className="absolute top-full p-1 right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-xl overflow-hidden z-50">
+								<div className="absolute top-full p-2 right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-xl overflow-hidden z-50">
 									<div onClick={handleCloseChat} className='cursor-pointer rounded-xl flex items-center justify-between text-sm text-neutral-200 hover:bg-white/10 hover:text-white transition-colors p-2'>
 										<span>Close chat</span>
 										<BiMessageAltX size={20} />
-									</div>
-									<div className="h-px bg-gray-400 mt-1 mb-1 ml-2 mr-2"></div>
-									<div onClick={handleClearChat} className='cursor-pointer rounded-xl flex items-center justify-between text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white transition-colors p-2'>
-										<span>Clear chat</span>
-										<BiMinusCircle size={20} />
-									</div>
-									<div onClick={handleDeleteChat} className='cursor-pointer rounded-xl flex items-center justify-between text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white transition-colors p-2'>
-										<span>Delete chat</span>
-										<BiSolidTrash size={20} />
 									</div>
 								</div>
 							)}

@@ -12,11 +12,6 @@ interface User
   username: string
 }
 
-const messages = [
-	{role: 'user', content: 'Hello!'},
-	{role: 'assistant', content: 'Hello! How can i help you today?'}
-]
-
 const page = () => {
   const [isLogged, setIsLogged] = useState<boolean>(false)
   const [waiting, setWaiting] = useState<boolean>(true)

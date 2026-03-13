@@ -326,14 +326,16 @@ authRouter.post('/login', async (req, res) => {
 
 authRouter.get('/me', verifyToken, async (req, res) => {
 	const user = {
+		id: '',
 		username: '',
 		email: '',
 		avatar_url: ''
 	}
-	const result = await pool.query('SELECT username, email, avatar_url FROM users WHERE email = $1', [req.user.email])
+	const result = await pool.query('SELECT username, email, avatar_url, id FROM users WHERE email = $1', [req.user.email])
 	user.username = result.rows[0].username
 	user.email = result.rows[0].email
 	user.avatar_url = result.rows[0].avatar_url
+	user.id = result.rows[0].id
     return res.status(200).json({user: user})
 })
 

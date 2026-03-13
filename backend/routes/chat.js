@@ -16,8 +16,9 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 		const userID = result.rows[0].id
 		const conversations = await pool.query(`
 			SELECT 
-			c.id, c.type, c.title,c.created_at,
+			c.id, c.type, c.title, c.created_at,
 			m.content as last_message, m.created_at as last_message_time,
+			m.sender_id as last_message_sender_id,
 			u.username AS other_username, u.avatar_url AS other_avatar,
 			CASE 
 				WHEN u.last_seen_at > NOW() - INTERVAL '2 minutes' THEN true
