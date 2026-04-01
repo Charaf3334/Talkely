@@ -22,7 +22,10 @@ const io = new Server(server, {
 const connectedUsers = new Map()
 const PORT = process.env.PORT
 const HOSTNAME = process.env.HOSTNAME
-app.use(cors())
+app.use(cors({
+	origin: process.env.FRONTEND_URL,
+	credentials: true
+}))
 app.use(express.json())
 
 io.on('connection', (socket) => {

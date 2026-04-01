@@ -95,17 +95,17 @@ const page = () => {
 		retrieveAuthProvider()
 	}, [])
 
-	const handleDeleteAccount = async () => { // deleting the account is disabled for now until i figure out how to save deleted accounts in the database
+	const handleDeleteAccount = async () => {
 		const token = localStorage.getItem('token')
 		const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/delete-account`, {
 			method: 'DELETE',
 			headers: {Authorization: `Bearer ${token}`}
 		})
 		setShowDeletePopup(false)
-		if (res.status === 204) 
+		if (res.status === 200) 
 		{
 			localStorage.removeItem('token')
-			router.replace('/signup')
+			router.replace('/')
 		} 
 		else 
 		{
@@ -467,7 +467,7 @@ const page = () => {
 									<BiUser size={20}/> 
 									Change Username
 								</button>
-								<button disabled={true} onClick={() => setShowDeletePopup(true)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-linear-to-r from-orange-500 to-pink-400 hover:bg-linear-to-r hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] rounded-lg font-medium transition'>
+								<button onClick={() => setShowDeletePopup(true)} className='cursor-pointer flex items-center justify-center gap-2 w-full py-2 bg-linear-to-r from-orange-500 to-pink-400 hover:bg-linear-to-r hover:from-pink-400 hover:to-orange-500 text-[#f1f7ed] rounded-lg font-medium transition'>
 									<BiTrash size={20}/> 
 									Delete Account
 								</button>

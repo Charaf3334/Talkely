@@ -1,9 +1,8 @@
 'use client'
 
 import { useState, useEffect, useRef } from "react"
-import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiArrowBack, BiMinusCircle, BiPlusCircle, BiSad, BiSolidTrash } from "react-icons/bi"
+import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiArrowBack, BiMinusCircle, BiPlusCircle, BiSad, BiSolidTrash, BiErrorAlt } from "react-icons/bi"
 import { motion } from "motion/react"
-import Tooltip from "../Tooltip"
 import { useRouter } from "next/navigation"
 import { useSocket } from "@/hooks/useSocket"
 
@@ -15,6 +14,7 @@ interface Message
 	username: string
 	avatar_url: string | null
 	sender_id: number
+	is_deleted?: boolean
 }
 
 interface Conversation 
@@ -30,6 +30,7 @@ interface Conversation
 	other_avatar?: string | null
 	other_is_online?: boolean
 	last_message_is_you?: boolean
+	other_is_deleted?: boolean
 }
 
 interface SearchUser
@@ -37,8 +38,9 @@ interface SearchUser
 	username: string,
 	avatar_url: string | null
 	email?: string
-	is_online?: boolean
+	is_online: boolean
 	is_verified?: boolean
+	is_deleted?: boolean
 }
 
 interface CurrentUser
@@ -70,6 +72,7 @@ const Page = () => {
 	const [convoTitle, setConvoTitle] = useState<string | null>('')
 	const [convoAvatarUrl, setConvoAvatarUrl] = useState<string | null>(null)
 	const [isOtherOnline, setIsOtherOnline] = useState<boolean>(false)
+	const [isOtherDeleted, setIsOtherDeleted] = useState<boolean>(false)
 
 	useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})
@@ -201,9 +204,10 @@ const Page = () => {
 				const otherUser = data.members.find(m => m.username !== currentUser.username)
 				if (otherUser)
 				{
-					setConvoTitle(otherUser.username)
-					setConvoAvatarUrl(otherUser.avatar_url)
-					setIsOtherOnline(!!otherUser.is_online) 
+					setConvoTitle(otherUser.is_deleted ? 'Deleted Account' : otherUser.username)
+					setConvoAvatarUrl(otherUser.is_deleted ? null : otherUser.avatar_url)
+					setIsOtherOnline(otherUser.is_deleted ? false : !!otherUser.is_online)
+					setIsOtherDeleted(!!otherUser.is_deleted)
 					setErrorConvoAvatar(false)
 				}
 			}
@@ -303,6 +307,7 @@ const Page = () => {
 		setConvoTitle('')
 		setConvoAvatarUrl(null)
 		setErrorConvoAvatar(false)
+		setIsOtherDeleted(false)
 	}
 
 	const handleChangingConversation = async (conv_id: number) => {
@@ -314,6 +319,7 @@ const Page = () => {
 		}
 		setSelectedChat(conv_id)
 		setDropDown(false)
+		setIsOtherDeleted(false)
 		await loadMessages(conv_id)
 		await loadConversationDetails(conv_id)
 	}
@@ -336,7 +342,8 @@ const Page = () => {
 			const data: {users: SearchUser[]} = await result.json()
 			if (result.status === 200)
 			{
-				const users = data.users.filter(user => user.username !== currentUser?.username)
+				const users = data.users.filter(user => user.username !== currentUser?.username && !user.is_deleted)
+				users.sort((a, b) => Number(b.is_online) - Number(a.is_online))
 				setSearch(users)
 				setErrorSearchAvatar({})
 			}
@@ -410,7 +417,7 @@ const Page = () => {
 		{
 			const d = date.split('T')[0]
 			const datePart = d.replaceAll('-', '/')
-			const timePart = formatedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
+			const timePart = formatedDate.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: true})
 			const [year, month, day] = datePart.split("/")
 			const newFormated = `${day}/${month}/${year.slice(2)} ${timePart}`
 			return newFormated
@@ -479,11 +486,11 @@ const Page = () => {
 								)
 							)}
 						</div>
-						<Tooltip text="Create new group">
+						{/* <Tooltip text="Create new group"> // disabled for now
 							<button className="cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300 p-2">
 								<BiPlusCircle size={22} />
 							</button>
-						</Tooltip>
+						</Tooltip> */}
 					</div>
 				</div>
 				<div className='flex-1 overflow-y-auto'>
@@ -510,14 +517,14 @@ const Page = () => {
 								<div className='flex-1 min-w-0'>
 									<div className='flex justify-between items-center mb-1'>
 										<h3 className='text-[#f1f7ed] font-semibold truncate'>
-											{conv.other_username}
+											{conv.other_is_deleted ? 'Deleted Account' : conv.other_username}
 										</h3>
 										<span className='text-xs text-gray-500'>
 											{conv.last_message_time ? formatDate(conv.last_message_time) : ''}
 										</span>
 									</div>
 									<p className='text-sm text-gray-400 truncate'>
-										{conv.last_message ? (conv.last_message_is_you ? `You: ${conv.last_message}` : `${conv.other_username}: ${conv.last_message}`) : 'No messages yet'}
+										{conv.last_message ? (conv.last_message_is_you ? `You: ${conv.last_message}` : `${conv.other_is_deleted ? 'Deleted Account' : conv.other_username}: ${conv.last_message}`) : 'No messages yet'}
 									</p>
 								</div>
 							</div>
@@ -549,7 +556,7 @@ const Page = () => {
 								<h2 className='text-[#f1f7ed] font-semibold text-lg'>
 									{convoTitle}
 								</h2>
-								<p className='text-xs text-gray-400'>{isOtherOnline ? 'Online' : 'Offline'}</p>
+								<p className='text-xs text-gray-400'>{isOtherDeleted ? 'Account deleted' : isOtherOnline ? 'Online' : 'Offline'}</p>
 							</div>
 						</div>
 						<div className="relative">
@@ -582,7 +589,7 @@ const Page = () => {
 								return (
 									<div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'} animate-fadeIn relative`}>
 										<div className={`max-w-[150px] ${isMine ? "mr-4" : "ml-4"} md:max-w-md ${isMine ? 'bg-linear-to-r from-orange-500 to-pink-400' : 'bg-white/10 backdrop-blur-md border border-white/5'} rounded-t-2xl ${isMine ? "rounded-bl-2xl" : "rounded-br-2xl"} px-4 py-2 shadow-lg`}>
-											{!isMine && <p className='text-xs text-white/50 mb-1 font-medium'>{msg.username}</p>}
+											{!isMine && <p className='text-xs text-white/50 mb-1 font-medium'>{msg.is_deleted ? 'Deleted Account' : msg.username}</p>}
 											<p className='text-[#f1f7ed] wrap-break-word'>{msg.content}</p>
 											<p className='text-xs text-white/50 mt-1 text-right opacity-75'>{formatDate(msg.created_at)}</p>
 										</div>
@@ -601,20 +608,27 @@ const Page = () => {
 						<div ref={messagesEndRef}/>
 					</div>
 					<div className='p-3 md:p-4 border-t border-[#f1f7ed]/20 backdrop-blur-md'>
-						<div className='flex items-center gap-2 md:gap-3 bg-white/5 border border-gray-700 rounded-xl px-3 md:px-4 py-2 md:py-3 focus-within:border-orange-500/50 transition-colors'>
-							<input type="text" value={message} onChange={(e) => setMessage(e.target.value)} placeholder='Type a message...' className='flex-1 bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500 text-sm md:text-base'
-								onKeyDown={(e) => {
-									if (e.key === 'Enter' && !e.shiftKey)
-									{
-										e.preventDefault()
-										sendMessage()
-									}
-							}}/>
-							<button onClick={sendMessage} disabled={!message.trim()}
-								className={`cursor-pointer p-2 rounded-lg transition-all duration-300 ${message.trim() ? 'bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 shadow-lg hover:shadow-orange-500/50' : 'bg-gray-600 cursor-not-allowed opacity-50'}`}>
-								<BiSend size={18} className='text-white md:w-5 md:h-5' />
-							</button>
-						</div>
+						{!isOtherDeleted ? (
+							<div className='flex items-center gap-2 md:gap-3 bg-white/5 border border-gray-700 rounded-xl px-3 md:px-4 py-2 md:py-3 focus-within:border-orange-500/50 transition-colors'>
+								<input type="text" value={message} onChange={(e) => setMessage(e.target.value)} placeholder='Type a message...' className='flex-1 bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500 text-sm md:text-base'
+									onKeyDown={(e) => {
+										if (e.key === 'Enter' && !e.shiftKey)
+										{
+											e.preventDefault()
+											sendMessage()
+										}
+								}}/>
+								<button onClick={sendMessage} disabled={!message.trim()}
+									className={`cursor-pointer p-2 rounded-lg transition-all duration-300 ${message.trim() ? 'bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 shadow-lg hover:shadow-orange-500/50' : 'bg-gray-600 cursor-not-allowed opacity-50'}`}>
+									<BiSend size={18} className='text-white md:w-5 md:h-5' />
+								</button>
+							</div>
+						) : (
+							<div className="flex items-center justify-center text-[#f1f7ed] gap-2">
+								<BiErrorAlt size={18}/>
+								<p>You cannot send messages to this user.</p>
+							</div>
+						)}
 					</div>
 				</>
 				) 

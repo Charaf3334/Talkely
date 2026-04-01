@@ -19,8 +19,11 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 			c.id, c.type, c.title, c.created_at,
 			m.content as last_message, m.created_at as last_message_time,
 			m.sender_id as last_message_sender_id,
-			u.username AS other_username, u.avatar_url AS other_avatar,
+			CASE WHEN u.is_deleted THEN 'Deleted Account' ELSE u.username END AS other_username,
+			CASE WHEN u.is_deleted THEN NULL ELSE u.avatar_url END AS other_avatar,
+			u.is_deleted AS other_is_deleted,
 			CASE 
+				WHEN u.is_deleted THEN false
 				WHEN u.last_seen_at > NOW() - INTERVAL '2 minutes' THEN true
 				ELSE false
 			END AS other_is_online
@@ -60,7 +63,9 @@ chatRouter.get('/conversations/:conversationID/messages', verifyToken, async (re
 		const messages = await pool.query(`
 			SELECT 
 			m.id, m.content, m.created_at, m.sender_id,
-			u.username, u.avatar_url
+			CASE WHEN u.is_deleted THEN 'Deleted Account' ELSE u.username END AS username,
+			CASE WHEN u.is_deleted THEN NULL ELSE u.avatar_url END AS avatar_url,
+			u.is_deleted
 			FROM messages m
 			JOIN users u ON m.sender_id = u.id
 			WHERE m.conversation_id = $1
@@ -97,6 +102,11 @@ chatRouter.post('/messages', verifyToken, async (req, res) => {
 		const checkMember = await pool.query('SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2', [convID, userID])
 		if (checkMember.rows.length === 0)
 			return res.status(403).json({error: 'Not authorized to send messages in this conversation'})
+		const otherUser = await pool.query('SELECT user_id FROM conversation_members WHERE conversation_id = $1 AND user_id != $2', [convID, userID])
+		const otherUserId = otherUser.rows[0].user_id
+		const is_deleted = await pool.query('SELECT is_deleted FROM users WHERE id = $1', [otherUserId])
+		if (is_deleted.rows[0].is_deleted)
+			return res.status(403).json({error: 'You cant send message to this user because his account no longer exist.'})
 		content = Encrypt(content)
 		result = await pool.query('INSERT INTO messages(conversation_id, sender_id, content) VALUES ($1, $2, $3) RETURNING *', [convID, userID, content])
 		const newMessage = result.rows[0]
@@ -161,7 +171,7 @@ chatRouter.get('/search', verifyToken, async (req, res) => {
 		if (!username)
 			return res.status(400).json({error: 'No username is provided'})
 		const users = []
-		const result = await pool.query(`SELECT username, avatar_url, email, is_verified, CASE WHEN last_seen_at > NOW() - INTERVAL '2 minutes' THEN true ELSE false END AS is_online FROM users WHERE username ILIKE $1`, [`%${username}%`])
+		const result = await pool.query(`SELECT username, avatar_url, email, is_verified, CASE WHEN last_seen_at > NOW() - INTERVAL '2 minutes' THEN true ELSE false END AS is_online FROM users WHERE username ILIKE $1 AND is_deleted = FALSE`, [`%${username}%`])
 		const rows = result.rows
 		if (rows.length === 0)
 			return res.status(404).json({error: 'No users found'})
@@ -181,18 +191,36 @@ chatRouter.get('/search', verifyToken, async (req, res) => {
 chatRouter.get('/members', verifyToken, async (req, res) => {
 	try
 	{
+		const email = req.user.email
 		const convID = req.query.conversationID
 		if (!convID)
 			return res.status(400).json({error: 'No conversation id is provided'})
 		const result = await pool.query('SELECT * FROM conversation_members WHERE conversation_id = $1', [convID])
 		if (result.rows.length === 0)
 			return res.status(404).json({error: 'No conversation found with this id'})
-		const members = await pool.query(`SELECT username, avatar_url, email, CASE WHEN last_seen_at > NOW() - INTERVAL '2 minutes' THEN true ELSE false END AS is_online FROM users WHERE id = $1 OR id = $2`, [result.rows[0].user_id, result.rows[1].user_id])
+		let emails = []
+		const checker = await pool.query('SELECT email FROM users WHERE id IN ($1, $2)', [result.rows[0].user_id, result.rows[1].user_id])
+		checker.rows.forEach(row => emails.push(row.email))
+		if (!emails.includes(email))
+			return res.status(403).json({error: 'You are not allowed to see members of this conversation.'})
+		const members = await pool.query(`
+			SELECT 
+			CASE WHEN is_deleted THEN 'Deleted Account' ELSE username END AS username,
+			CASE WHEN is_deleted THEN NULL ELSE avatar_url END AS avatar_url,
+			email,
+			is_deleted,
+			CASE 
+				WHEN is_deleted THEN false
+				WHEN last_seen_at > NOW() - INTERVAL '2 minutes' THEN true 
+				ELSE false 
+			END AS is_online 
+			FROM users WHERE id = $1 OR id = $2`, [result.rows[0].user_id, result.rows[1].user_id])
 		return res.status(200).json({members: members.rows})
 	}
 	catch (error)
 	{
 		console.error("Error: fetching conversation members")
+		console.log(error)
 		return res.status(500).json({error: 'Failed to fetch conversation members'})
 	}
 })

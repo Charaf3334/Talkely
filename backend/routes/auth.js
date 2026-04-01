@@ -88,140 +88,96 @@ authRouter.get('/google/callback', async (req, res) => {
 })
 
 authRouter.post('/signup', async (req, res) => {
-	if (!req.body)
-		return res.status(400).json({error: 'No body is provided'})
-	let {username, email, password} = req.body
-	if (!username || !email || !password)
-		return res.status(400).json({error: 'Some fields are missing'})
-	if (typeof(username) !== 'string' || typeof(email) !== 'string' || typeof(password) !== 'string')
-		return res.status(400).json({error: 'Invalid data type'})
-	username = username.trim()
-	email = email.trim()
-	password = password.trim()
-	if (!username || !email || !password)
-		return res.status(400).json({error: 'Fields cannot be empty'})
-	if (!/^[A-Za-z0-9_]+$/.test(username))
-		return res.status(403).json({error: 'Only letters, numbers, and _ are allowed in the username'})
-	let result = await pool.query('SELECT username FROM users WHERE username = $1', [username])
-	if (result.rows.length)
-		return res.status(403).json({error: 'This username is already taken'})
-	if (!(username.length >= 8 && username.length <= 32))
+	try
 	{
-		if (username.length < 8)
-			return res.status(403).json({error: 'Username must be at least 8 characters long'})
-		else if (username.length > 32)
-			return res.status(403).json({error: 'Username cannot exceed 32 characters'})
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {username, email, password} = req.body
+		if (!username || !email || !password)
+			return res.status(400).json({error: 'Some fields are missing'})
+		if (typeof(username) !== 'string' || typeof(email) !== 'string' || typeof(password) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		username = username.trim()
+		email = email.trim()
+		password = password.trim()
+		if (!username || !email || !password)
+			return res.status(400).json({error: 'Fields cannot be empty'})
+		if (!/^[A-Za-z0-9_]+$/.test(username))
+			return res.status(403).json({error: 'Only letters, numbers, and _ are allowed in the username'})
+		let result = await pool.query('SELECT username FROM users WHERE username = $1', [username])
+		if (result.rows.length)
+			return res.status(403).json({error: 'This username is already taken'})
+		if (!(username.length >= 8 && username.length <= 32))
+		{
+			if (username.length < 8)
+				return res.status(403).json({error: 'Username must be at least 8 characters long'})
+			else if (username.length > 32)
+				return res.status(403).json({error: 'Username cannot exceed 32 characters'})
+		}
+		if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
+			return res.status(403).json({error: 'Please enter a valid email address'})
+		result = await pool.query('SELECT email FROM users WHERE email = $1', [email])
+		if (result.rows.length)
+			return res.status(403).json({error: 'Another user is using this email'})
+		if (!(password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^a-zA-Z0-9]/.test(password)))
+			return res.status(403).json({error: 'The password is not strong'})
+		const hashed = await bcrypt.hash(password, 10)
+		const token = jwt.sign({username: username, email: email}, jwtSecret, {expiresIn: '1d'})
+		await pool.query('INSERT INTO users(username, email, password) VALUES ($1, $2, $3)', [username, email, hashed])
+		const OTP = crypto.randomInt(1000, 10000).toString()
+		const hashedOTP = await bcrypt.hash(OTP, 10) 
+		const OTPExpires = new Date(Date.now() + 5 * 60 * 1000)
+		await pool.query('UPDATE users SET otp = $1, otp_expires = $2 WHERE email = $3', [hashedOTP, OTPExpires, email])
+		await sendEmailToVerify(email, username, OTP)
+		res.status(201).json({result: "User created!", token: token})
 	}
-	if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
-		return res.status(403).json({error: 'Please enter a valid email address'})
-	result = await pool.query('SELECT email FROM users WHERE email = $1', [email])
-	if (result.rows.length)
-		return res.status(403).json({error: 'Another user is using this email'})
-	if (!(password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^a-zA-Z0-9]/.test(password)))
-		return res.status(403).json({error: 'The password is not strong'})
-	const hashed = await bcrypt.hash(password, 10)
-	const token = jwt.sign({username: username, email: email}, jwtSecret, {expiresIn: '1d'})
-	await pool.query('INSERT INTO users(username, email, password) VALUES ($1, $2, $3)', [username, email, hashed])
-	const OTP = crypto.randomInt(1000, 10000).toString()
-	const hashedOTP = await bcrypt.hash(OTP, 10) 
-	const OTPExpires = new Date(Date.now() + 5 * 60 * 1000)
-	await pool.query('UPDATE users SET otp = $1, otp_expires = $2 WHERE email = $3', [hashedOTP, OTPExpires, email])
-	await sendEmailToVerify(email, username, OTP)
-	res.status(201).json({result: "User created!", token: token})
+	catch (error)
+	{
+		res.status(500).json({error: 'Failed to signup'})
+	}
 })
  
 authRouter.post('/verify-account', verifyToken, async (req, res) => {
-	if (!req.body)
-		return res.status(400).json({error: 'No body is provided'})
-	let {email, otp} = req.body
-	if (!email || !otp)
-		return res.status(400).json({error: 'Some fields are missing'})
-	if (typeof(email) !== 'string' || typeof(otp) !== 'string')
-		return res.status(400).json({error: 'Invalid data type'})
-	email = email.trim()
-	otp = otp.trim()
-	if (!email || !otp)
-		return res.status(400).json({error: 'Fields cannot be empty'})
-	if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
-		return res.status(403).json({error: 'Please enter a valid email address'})
-	if (otp.length !== 4 || !/^\d*$/.test(otp))
-		return res.status(403).json({error: 'OTP code is invalid'})
-	const result = await pool.query('SELECT otp, otp_expires FROM users WHERE email = $1', [email])
-	if (result.rows.length === 0)
-		return res.status(403).json({error: 'Invalid email or OTP'})
-	if (new Date(result.rows[0].otp_expires) < new Date())
-		return res.status(403).json({error: 'OTP expired'})
-	const isValid = await bcrypt.compare(otp, result.rows[0].otp)
-	if (!isValid)
-		return res.status(403).json({error: 'Invalid email or OTP'})
-	await pool.query('UPDATE users SET is_verified = true, otp = NULL, otp_expires = NULL WHERE email = $1', [email])
-	res.status(200).json({result: 'Account verified successfully'})
+	try
+	{
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {email, otp} = req.body
+		if (!email || !otp)
+			return res.status(400).json({error: 'Some fields are missing'})
+		if (typeof(email) !== 'string' || typeof(otp) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		email = email.trim()
+		otp = otp.trim()
+		if (!email || !otp)
+			return res.status(400).json({error: 'Fields cannot be empty'})
+		if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
+			return res.status(403).json({error: 'Please enter a valid email address'})
+		if (otp.length !== 4 || !/^\d*$/.test(otp))
+			return res.status(403).json({error: 'OTP code is invalid'})
+		const result = await pool.query('SELECT otp, otp_expires FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(403).json({error: 'Invalid email or OTP'})
+		if (new Date(result.rows[0].otp_expires) < new Date())
+			return res.status(403).json({error: 'OTP expired'})
+		const isValid = await bcrypt.compare(otp, result.rows[0].otp)
+		if (!isValid)
+			return res.status(403).json({error: 'Invalid email or OTP'})
+		await pool.query('UPDATE users SET is_verified = true, otp = NULL, otp_expires = NULL WHERE email = $1', [email])
+		res.status(200).json({result: 'Account verified successfully'})
+	}
+	catch (error)
+	{
+		res.status(500).json({error: 'Failed to verify account'})
+	}
 })
 
 authRouter.post('/is-account-verified', verifyToken, async (req, res) => {
-	if (!req.body)
-		return res.status(400).json({error: 'No body is provided'})
-	let {email} = req.body
-	if (!email)
-		return res.status(400).json({error: 'No email is provided'})
-	if (typeof(email) !== 'string')
-		return res.status(400).json({error: 'Invalid data type'})
-	email = email.trim()
-	if (!email)
-		return res.status(400).json({error: 'Email cannot be empty'})
-	if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
-		return res.status(403).json({error: 'Please enter a valid email address'})
-	if (email !== req.user.email)
-		return res.status(413).json({error: 'You are not allowed to see other users'})
-	const result = await pool.query('SELECT is_verified FROM users WHERE email = $1', [email])
-	if (result.rows.length === 0)
-		return res.status(403).json({error: 'Invalid email'})
-	res.status(200).json({is_verified: result.rows[0].is_verified})
-})
-
-authRouter.post('/resend-verification-email', verifyToken, async (req, res) => {
-	if (!req.body)
-		return res.status(400).json({error: 'No body is provided'})
-	let {email} = req.body
-	if (!email)
-		return res.status(400).json({error: 'Email is missing'})
-	if (typeof(email) !== 'string')
-		return res.status(400).json({error: 'Invalid data type'})
-	email = email.trim()
-	if (!email)
-		return res.status(400).json({error: 'Email cannot be empty'})
-	if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
-		return res.status(403).json({error: 'Please enter a valid email address'})
-	const result = await pool.query('SELECT email, auth_provider, username, is_verified FROM users WHERE email = $1', [email])
-	if (result.rows.length === 0)
-		return res.status(403).json({error: 'There is no account linked to this email'})
-	if (result.rows[0].auth_provider === 'google')
-		return res.status(403).json({error: 'There is no account linked to this email'})
-	if (result.rows[0].is_verified)
-		return res.status(403).json({error: 'This account is already verified'})
-	const OTP = crypto.randomInt(1000, 10000).toString()
-	const hashedOTP = await bcrypt.hash(OTP, 10)
-	const OTPExpires = new Date(Date.now() + 5 * 60 * 1000)
-	await pool.query('UPDATE users SET otp = $1, otp_expires = $2 WHERE email = $3', [hashedOTP, OTPExpires, email])
-	await sendEmailToVerify(email, result.rows[0].username, OTP)
-	return res.status(200).json({result: 'Email sent successfully'})
-})
-
-authRouter.post('/forgot-password', async (req, res) => {
-	if (!req.body)
-		return res.status(400).json({error: 'No body is provided'})
-	let {email, otp, password, confirmedPassword, step} = req.body
-	if (!step)
-		return res.status(400).json({error: 'No step is provided'})
-	if (typeof(step) !== 'string')
-		return res.status(400).json({error: 'Invalid data type'})
-	if (!/^\d*$/.test(step))
-		return res.status(400).json({error: 'Invalid step'})
-	step = parseInt(step)
-	if (step < 1 || step > 3)
-		return res.status(400).json({error: 'Invalid step'})
-	if (step === 1)
+	try
 	{
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {email} = req.body
 		if (!email)
 			return res.status(400).json({error: 'No email is provided'})
 		if (typeof(email) !== 'string')
@@ -231,112 +187,205 @@ authRouter.post('/forgot-password', async (req, res) => {
 			return res.status(400).json({error: 'Email cannot be empty'})
 		if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
 			return res.status(403).json({error: 'Please enter a valid email address'})
-		const result = await pool.query('SELECT email, auth_provider, username FROM users WHERE email = $1', [email])
+		if (email !== req.user.email)
+			return res.status(413).json({error: 'You are not allowed to see other users'})
+		const result = await pool.query('SELECT is_verified FROM users WHERE email = $1', [email])
 		if (result.rows.length === 0)
-			return res.status(403).json({error: "There is no account linked to this email"})
+			return res.status(403).json({error: 'Invalid email'})
+		res.status(200).json({is_verified: result.rows[0].is_verified})
+	}
+	catch (error)
+	{
+		res.status(500).json({error: 'Failed to check if account is verified'})
+	}
+})
+
+authRouter.post('/resend-verification-email', verifyToken, async (req, res) => {
+	try
+	{
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {email} = req.body
+		if (!email)
+			return res.status(400).json({error: 'Email is missing'})
+		if (typeof(email) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		email = email.trim()
+		if (!email)
+			return res.status(400).json({error: 'Email cannot be empty'})
+		if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
+			return res.status(403).json({error: 'Please enter a valid email address'})
+		const result = await pool.query('SELECT email, auth_provider, username, is_verified FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(403).json({error: 'There is no account linked to this email'})
 		if (result.rows[0].auth_provider === 'google')
-			return res.status(403).json({error: "Password reset is not available for this account"})
+			return res.status(403).json({error: 'There is no account linked to this email'})
+		if (result.rows[0].is_verified)
+			return res.status(403).json({error: 'This account is already verified'})
 		const OTP = crypto.randomInt(1000, 10000).toString()
 		const hashedOTP = await bcrypt.hash(OTP, 10)
 		const OTPExpires = new Date(Date.now() + 5 * 60 * 1000)
-		await pool.query('UPDATE users SET otp = $1, otp_expires = $2, has_requested = $3 WHERE email = $4', [hashedOTP, OTPExpires, true, email])
-		await sendForgotPasswordEmail(email, result.rows[0].username, OTP)
+		await pool.query('UPDATE users SET otp = $1, otp_expires = $2 WHERE email = $3', [hashedOTP, OTPExpires, email])
+		await sendEmailToVerify(email, result.rows[0].username, OTP)
 		return res.status(200).json({result: 'Email sent successfully'})
 	}
-	else if (step === 2)
+	catch (error)
 	{
-		if (!otp || !email)
-			return res.status(400).json({error: 'Some fields are missing'})
-		if (typeof(otp) !== 'string' || typeof(email) !== 'string')
-			return res.status(400).json({error: 'Invalid data type'})
-		otp = otp.trim()
-		email = email.trim()
-		if (!otp || !email)
-			return res.status(400).json({error: 'Some fields are empty'}) 
-		if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
-			return res.status(403).json({error: 'Please enter a valid email address'})
-		if (otp.length !== 4 || !/^\d*$/.test(otp))
-			return res.status(403).json({error: 'OTP code is invalid'})
-		const result = await pool.query('SELECT email, otp, otp_expires, has_requested FROM users WHERE email = $1', [email])
-		if (result.rows.length === 0)
-			return res.status(403).json({error: 'Invalid email'})
-		if (!result.rows[0].has_requested)
-			return res.status(403).json({error: 'You are not allowed to change your password'})
-		const isValid = await bcrypt.compare(otp, result.rows[0].otp)
-		if (new Date(result.rows[0].otp_expires) < new Date())
-			return res.status(403).json({error: 'OTP Expired'})
-		if (!isValid)
-			return res.status(403).json({error: 'Invalid OTP'})
-		await pool.query('UPDATE users SET otp = NULL, otp_expires = NULL, otp_password_status = $1 WHERE email = $2', [true, email])
-		return res.status(200).json({result: 'OTP is valid'})
+		res.status(500).json({error: 'Failed to resend verification email'})
 	}
-	else if (step === 3)
+})
+
+authRouter.post('/forgot-password', async (req, res) => {
+	try
 	{
-		if (!email || !password || !confirmedPassword)
-			return res.status(400).json({error: 'Some fields are missing'})
-		if (typeof(email) !== 'string' || typeof(password) !== 'string' || typeof(confirmedPassword) !== 'string')
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {email, otp, password, confirmedPassword, step} = req.body
+		if (!step)
+			return res.status(400).json({error: 'No step is provided'})
+		if (typeof(step) !== 'string')
 			return res.status(400).json({error: 'Invalid data type'})
-		email = email.trim()
-		password = password.trim()
-		confirmedPassword = confirmedPassword.trim()
-		if (!email || !password || !confirmedPassword)
-			return res.status(400).json({error: 'Some fields are empty'})
-		const result = await pool.query('SELECT email, has_requested, otp_password_status FROM users WHERE email = $1', [email])
-		if (result.rows.length === 0)
-			return res.status(403).json({error: 'Invalid email'})
-		if (!result.rows[0].has_requested)
-			return res.status(403).json({error: 'You are not allowed to change your password'})
-		if (!result.rows[0].otp_password_status)
-			return res.status(403).json({error: 'You are not allowed to change your password'})
-		if (!(password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^a-zA-Z0-9]/.test(password)))
-			return res.status(403).json({error: 'Your password is not strong'})
-		if (password !== confirmedPassword)
-			return res.status(403).json({error: "The two passwords don't match"})
-		const hashed = await bcrypt.hash(password, 10)
-		await pool.query('UPDATE users SET password = $1, has_requested = $2, otp_password_status = $3 WHERE email = $4', [hashed, false, false, email])
-		return res.status(200).json({result: 'Password updated successfully'})
+		if (!/^\d*$/.test(step))
+			return res.status(400).json({error: 'Invalid step'})
+		step = parseInt(step)
+		if (step < 1 || step > 3)
+			return res.status(400).json({error: 'Invalid step'})
+		if (step === 1)
+		{
+			if (!email)
+				return res.status(400).json({error: 'No email is provided'})
+			if (typeof(email) !== 'string')
+				return res.status(400).json({error: 'Invalid data type'})
+			email = email.trim()
+			if (!email)
+				return res.status(400).json({error: 'Email cannot be empty'})
+			if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
+				return res.status(403).json({error: 'Please enter a valid email address'})
+			const result = await pool.query('SELECT email, auth_provider, username FROM users WHERE email = $1', [email])
+			if (result.rows.length === 0)
+				return res.status(403).json({error: "There is no account linked to this email"})
+			if (result.rows[0].auth_provider === 'google')
+				return res.status(403).json({error: "Password reset is not available for this account"})
+			const OTP = crypto.randomInt(1000, 10000).toString()
+			const hashedOTP = await bcrypt.hash(OTP, 10)
+			const OTPExpires = new Date(Date.now() + 5 * 60 * 1000)
+			await pool.query('UPDATE users SET otp = $1, otp_expires = $2, has_requested = $3 WHERE email = $4', [hashedOTP, OTPExpires, true, email])
+			await sendForgotPasswordEmail(email, result.rows[0].username, OTP)
+			return res.status(200).json({result: 'Email sent successfully'})
+		}
+		else if (step === 2)
+		{
+			if (!otp || !email)
+				return res.status(400).json({error: 'Some fields are missing'})
+			if (typeof(otp) !== 'string' || typeof(email) !== 'string')
+				return res.status(400).json({error: 'Invalid data type'})
+			otp = otp.trim()
+			email = email.trim()
+			if (!otp || !email)
+				return res.status(400).json({error: 'Some fields are empty'}) 
+			if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
+				return res.status(403).json({error: 'Please enter a valid email address'})
+			if (otp.length !== 4 || !/^\d*$/.test(otp))
+				return res.status(403).json({error: 'OTP code is invalid'})
+			const result = await pool.query('SELECT email, otp, otp_expires, has_requested FROM users WHERE email = $1', [email])
+			if (result.rows.length === 0)
+				return res.status(403).json({error: 'Invalid email'})
+			if (!result.rows[0].has_requested)
+				return res.status(403).json({error: 'You are not allowed to change your password'})
+			const isValid = await bcrypt.compare(otp, result.rows[0].otp)
+			if (new Date(result.rows[0].otp_expires) < new Date())
+				return res.status(403).json({error: 'OTP Expired'})
+			if (!isValid)
+				return res.status(403).json({error: 'Invalid OTP'})
+			await pool.query('UPDATE users SET otp = NULL, otp_expires = NULL, otp_password_status = $1 WHERE email = $2', [true, email])
+			return res.status(200).json({result: 'OTP is valid'})
+		}
+		else if (step === 3)
+		{
+			if (!email || !password || !confirmedPassword)
+				return res.status(400).json({error: 'Some fields are missing'})
+			if (typeof(email) !== 'string' || typeof(password) !== 'string' || typeof(confirmedPassword) !== 'string')
+				return res.status(400).json({error: 'Invalid data type'})
+			email = email.trim()
+			password = password.trim()
+			confirmedPassword = confirmedPassword.trim()
+			if (!email || !password || !confirmedPassword)
+				return res.status(400).json({error: 'Some fields are empty'})
+			const result = await pool.query('SELECT email, has_requested, otp_password_status FROM users WHERE email = $1', [email])
+			if (result.rows.length === 0)
+				return res.status(403).json({error: 'Invalid email'})
+			if (!result.rows[0].has_requested)
+				return res.status(403).json({error: 'You are not allowed to change your password'})
+			if (!result.rows[0].otp_password_status)
+				return res.status(403).json({error: 'You are not allowed to change your password'})
+			if (!(password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^a-zA-Z0-9]/.test(password)))
+				return res.status(403).json({error: 'Your password is not strong'})
+			if (password !== confirmedPassword)
+				return res.status(403).json({error: "The two passwords don't match"})
+			const hashed = await bcrypt.hash(password, 10)
+			await pool.query('UPDATE users SET password = $1, has_requested = $2, otp_password_status = $3 WHERE email = $4', [hashed, false, false, email])
+			return res.status(200).json({result: 'Password updated successfully'})
+		}
+	}
+	catch (error)
+	{
+		res.status(500).json({error: 'Failed to reset password'})
 	}
 })
 
 authRouter.post('/login', async (req, res) => {
-	if (!req.body)
-		return res.status(400).json({error: 'No body is provided'})
-	let {email, password} = req.body
-	if (!email || !password)
-		return res.status(400).json({error: 'Some fields are empty'})
-	if (typeof(email) !== 'string' || typeof(password) !== 'string')
-		return res.status(400).json({error: 'Invalid data type'})
-	email = email.trim()
-	password = password.trim()
-	if (!email || !password)
-		return res.status(400).json({error: 'Fields cannot be empty'})
-	if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
-		return res.status(403).json({error: 'Please enter a valid email address'})
-	const result = await pool.query('SELECT username, email, password FROM users WHERE email = $1', [email])
-	if (result.rows.length === 0)
-		return res.status(403).json({error: 'Invalid email or password'})
-	if (result.rows[0].password === null) // case where auth provider is google
-		return res.status(403).json({error: 'Invalid email or password'})
-	const isValid = await bcrypt.compare(password, result.rows[0].password)
-	if (!isValid)
-		return res.status(403).json({error: 'Invalid email or password'})
-	const token = jwt.sign({username: result.rows[0].username, email: email}, jwtSecret, {expiresIn: '1d'})
-	res.status(200).json({result: 'User logged in!', token: token})
+	try
+	{
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {email, password} = req.body
+		if (!email || !password)
+			return res.status(400).json({error: 'Some fields are empty'})
+		if (typeof(email) !== 'string' || typeof(password) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		email = email.trim()
+		password = password.trim()
+		if (!email || !password)
+			return res.status(400).json({error: 'Fields cannot be empty'})
+		if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
+			return res.status(403).json({error: 'Please enter a valid email address'})
+		const result = await pool.query('SELECT username, email, password FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(403).json({error: 'Invalid email or password'})
+		if (result.rows[0].password === null) // case where auth provider is google
+			return res.status(403).json({error: 'Invalid email or password'})
+		const isValid = await bcrypt.compare(password, result.rows[0].password)
+		if (!isValid)
+			return res.status(403).json({error: 'Invalid email or password'})
+		const token = jwt.sign({username: result.rows[0].username, email: email}, jwtSecret, {expiresIn: '1d'})
+		res.status(200).json({result: 'User logged in!', token: token})
+	}
+	catch (error)
+	{
+		res.status(500).json({error: 'Failed to login'})
+	}
 })
 
 authRouter.get('/me', verifyToken, async (req, res) => {
-	const user = {
-		id: '',
-		username: '',
-		email: '',
-		avatar_url: ''
+	try
+	{
+		const user = {
+			id: '',
+			username: '',
+			email: '',
+			avatar_url: ''
+		}
+		const result = await pool.query('SELECT username, email, avatar_url, id FROM users WHERE email = $1', [req.user.email])
+		user.username = result.rows[0].username
+		user.email = result.rows[0].email
+		user.avatar_url = result.rows[0].avatar_url
+		user.id = result.rows[0].id
+		return res.status(200).json({user: user})
 	}
-	const result = await pool.query('SELECT username, email, avatar_url, id FROM users WHERE email = $1', [req.user.email])
-	user.username = result.rows[0].username
-	user.email = result.rows[0].email
-	user.avatar_url = result.rows[0].avatar_url
-	user.id = result.rows[0].id
-    return res.status(200).json({user: user})
+	catch (error)
+	{
+		res.status(500).json({error: 'Failed to check user data'})
+	}
 })
 
 authRouter.post('/upload', verifyToken, upload.single('image'), async (req, res) => {
@@ -362,131 +411,181 @@ authRouter.post('/upload', verifyToken, upload.single('image'), async (req, res)
 })
 
 authRouter.get('/auth-provider', verifyToken, async (req, res) => {
-	const email = req.user.email
-	if (!email)
-		return res.status(400).json({error: 'No email is provided'})
-	const result = await pool.query('SELECT auth_provider FROM users WHERE email = $1', [email])
-	if (result.rows.length === 0)
-		return res.status(404).json({error: 'No user is using this email'})
-	return res.status(200).json({auth_provider: result.rows[0].auth_provider})
+	try
+	{
+		const email = req.user.email
+		if (!email)
+			return res.status(400).json({error: 'No email is provided'})
+		const result = await pool.query('SELECT auth_provider FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(404).json({error: 'No user is using this email'})
+		return res.status(200).json({auth_provider: result.rows[0].auth_provider})
+	}
+	catch (error)
+	{
+		res.status(500).json({error: 'Failed to check auth provider'})
+	}
 })
 
 authRouter.post('/change-password', verifyToken, async (req, res) => {
-	const user = req.user
-	if (!req.body)
-		return res.status(400).json({error: 'No body is provided'})
-	let {password, confirmedPassword} = req.body
-	if (!password || !confirmedPassword)
-		return res.status(400).json({error: 'Some fields are missing'})
-	if (typeof(password) !== 'string' || typeof(confirmedPassword) !== 'string')
-		return res.status(400).json({error: 'Invalid data type'})
-	password = password.trim()
-	confirmedPassword = confirmedPassword.trim()
-	if (!password || !confirmedPassword)
-		return res.status(400).json({error: 'Empty password'})
-	if (!(password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^a-zA-Z0-9]/.test(password)))
-		return res.status(400).json({error: 'Your password is not strong'})
-	if (password !== confirmedPassword)
-		return res.status(400).json({error: "The two passwords don't match"})
-	const userResult = await pool.query('SELECT auth_provider FROM users WHERE email = $1', [user.email])
-	if (userResult.rows[0].auth_provider === 'google')
-		return res.status(403).json({error: 'Users logged in with Google cannot change their password'})
-	const hashed = await bcrypt.hash(password, 10)
-	await pool.query('UPDATE users SET password = $1 WHERE email = $2', [hashed, user.email])
-	return res.status(200).json({result: 'Password changed successfully'})
+	try
+	{
+		const user = req.user
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {password, confirmedPassword} = req.body
+		if (!password || !confirmedPassword)
+			return res.status(400).json({error: 'Some fields are missing'})
+		if (typeof(password) !== 'string' || typeof(confirmedPassword) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		password = password.trim()
+		confirmedPassword = confirmedPassword.trim()
+		if (!password || !confirmedPassword)
+			return res.status(400).json({error: 'Empty password'})
+		if (!(password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^a-zA-Z0-9]/.test(password)))
+			return res.status(400).json({error: 'Your password is not strong'})
+		if (password !== confirmedPassword)
+			return res.status(400).json({error: "The two passwords don't match"})
+		const userResult = await pool.query('SELECT auth_provider FROM users WHERE email = $1', [user.email])
+		if (userResult.rows[0].auth_provider === 'google')
+			return res.status(403).json({error: 'Users logged in with Google cannot change their password'})
+		const hashed = await bcrypt.hash(password, 10)
+		await pool.query('UPDATE users SET password = $1 WHERE email = $2', [hashed, user.email])
+		return res.status(200).json({result: 'Password changed successfully'})
+	}
+	catch (error)
+	{
+		res.status(500).json({error: 'Failed to change password'})
+	}
 })
 
 authRouter.post('/change-email', verifyToken, async (req, res) => {
-	const user = req.user
-	if (!req.body)
-		return res.status(400).json({error: 'No body is provided'})
-	let {email} = req.body
-	if (!email)
-		return res.status(400).json({error: 'Missing email'})
-	if (typeof(email) !== 'string')
-		return res.status(400).json({error: 'Invalid data type'})
-	email = email.trim()
-	if (!email)
-		return res.status(400).json({error: 'Empty email'})
-	if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
-		return res.status(400).json({error: 'Please enter a valid email'})
-	const result = await pool.query('SELECT email FROM users WHERE email = $1', [email])
-	if (result.rows.length)
+	try
 	{
-		if (result.rows[0].email === user.email)
-			return res.status(403).json({error: 'You need to choose a new email address, not your current one'})
-		return res.status(403).json({error: 'Another user is using this email'})
+		const user = req.user
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {email} = req.body
+		if (!email)
+			return res.status(400).json({error: 'Missing email'})
+		if (typeof(email) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		email = email.trim()
+		if (!email)
+			return res.status(400).json({error: 'Empty email'})
+		if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
+			return res.status(400).json({error: 'Please enter a valid email'})
+		const result = await pool.query('SELECT email FROM users WHERE email = $1', [email])
+		if (result.rows.length)
+		{
+			if (result.rows[0].email === user.email)
+				return res.status(403).json({error: 'You need to choose a new email address, not your current one'})
+			return res.status(403).json({error: 'Another user is using this email'})
+		}
+		const userResult = await pool.query('SELECT auth_provider FROM users WHERE email = $1', [user.email])
+		if (userResult.rows[0].auth_provider === 'google')
+			return res.status(403).json({error: 'Users logged in with Google cannot change their email'})
+		await sendOldChangingEmail(user.email, email, user.username)
+		await sendNewChangingEmail(user.email, email, user.username)
+		const token = jwt.sign({username: user.username, email: email}, jwtSecret, {expiresIn: '1d'})
+		await pool.query('UPDATE users SET email = $1 WHERE email = $2', [email, user.email])
+		return res.status(200).json({result: 'Email changed successfully', token: token})
 	}
-	const userResult = await pool.query('SELECT auth_provider FROM users WHERE email = $1', [user.email])
-	if (userResult.rows[0].auth_provider === 'google')
-		return res.status(403).json({error: 'Users logged in with Google cannot change their email'})
-	await sendOldChangingEmail(user.email, email, user.username)
-	await sendNewChangingEmail(user.email, email, user.username)
-	const token = jwt.sign({username: user.username, email: email}, jwtSecret, {expiresIn: '1d'})
-	await pool.query('UPDATE users SET email = $1 WHERE email = $2', [email, user.email])
-	return res.status(200).json({result: 'Email changed successfully', token: token})
+	catch (error)
+	{
+		res.status(500).json({error: 'Failed to change email'})
+	}
 })
 
 authRouter.post('/change-username', verifyToken, async (req, res) => {
-	const user = req.user
-	if (!req.body)
-		return res.status(400).json({error: 'No body is provided'})
-	let {username} = req.body
-	if (!username)
-		return res.status(400).json({error: 'Missing username'})
-	if (typeof(username) !== 'string')
-		return res.status(400).json({error: 'Invalid data type'})
-	username = username.trim()
-	if (!username)
-		return res.status(400).json({error: 'Empty username'})
-	if (!/^[A-Za-z0-9_]+$/.test(username))
-		return res.status(403).json({error: 'Only letters, numbers, and _ are allowed in the username'})
-	if (!(username.length >= 8 && username.length <= 32))
+	try
 	{
-		if (username.length < 8)
-			return res.status(403).json({error: 'Username must be at least 8 characters long'})
-		else if (username.length > 32)
-			return res.status(403).json({error: 'Username cannot exceed 32 characters'})
+		const user = req.user
+		if (!req.body)
+			return res.status(400).json({error: 'No body is provided'})
+		let {username} = req.body
+		if (!username)
+			return res.status(400).json({error: 'Missing username'})
+		if (typeof(username) !== 'string')
+			return res.status(400).json({error: 'Invalid data type'})
+		username = username.trim()
+		if (!username)
+			return res.status(400).json({error: 'Empty username'})
+		if (!/^[A-Za-z0-9_]+$/.test(username))
+			return res.status(403).json({error: 'Only letters, numbers, and _ are allowed in the username'})
+		if (!(username.length >= 8 && username.length <= 32))
+		{
+			if (username.length < 8)
+				return res.status(403).json({error: 'Username must be at least 8 characters long'})
+			else if (username.length > 32)
+				return res.status(403).json({error: 'Username cannot exceed 32 characters'})
+		}
+		const result = await pool.query('SELECT username FROM users WHERE username = $1', [username])
+		if (result.rows.length)
+		{
+			if (result.rows[0].username === user.username)
+				return res.status(403).json({error: 'You need to choose a new username, not your current one'})
+			return res.status(403).json({error: 'Another user is using this username'})
+		}
+		const token = jwt.sign({username: username, email: user.email}, jwtSecret, {expiresIn: '1d'})
+		await pool.query('UPDATE users SET username = $1 WHERE email = $2', [username, user.email])
+		return res.status(200).json({result: 'Username changed successfully', token: token})
 	}
-	const result = await pool.query('SELECT username FROM users WHERE username = $1', [username])
-	if (result.rows.length)
+	catch (error)
 	{
-		if (result.rows[0].username === user.username)
-			return res.status(403).json({error: 'You need to choose a new username, not your current one'})
-		return res.status(403).json({error: 'Another user is using this username'})
+		res.status(500).json({error: 'Failed to change username'})
 	}
-	const token = jwt.sign({username: username, email: user.email}, jwtSecret, {expiresIn: '1d'})
-	await pool.query('UPDATE users SET username = $1 WHERE email = $2', [username, user.email])
-	return res.status(200).json({result: 'Username changed successfully', token: token})
 })
 
 authRouter.delete('/delete-account', verifyToken, async (req, res) => {
 	const user = req.user
-	let deleteConvMembers = false
-	let deleteConv = false
-	let deleteMessages = false
-	let convID
-	let result = await pool.query('SELECT id FROM users WHERE email = $1', [user.email])
-	if (result.rows.length === 0)
-		return res.status(404).json({error: 'No user is available with entered credentials'})
-	const userID = result.rows[0].id
-	result = await pool.query('SELECT conversation_id FROM conversation_members WHERE user_id = $1', [userID])
-	if (result.rows.length)
+	const client = await pool.connect()
+	try
 	{
-		convID = result.rows[0].conversation_id
-		deleteConvMembers = true
+		await client.query('BEGIN')
+		const userResult = await client.query('SELECT id FROM users WHERE email = $1 AND is_deleted = FALSE', [user.email])
+		if (userResult.rows.length === 0)
+			return res.status(404).json({error: 'User not found'})
+		const userID = userResult.rows[0].id
+		await client.query('DELETE FROM messages WHERE sender_id = $1', [userID])
+		const convResult = await client.query(`
+			SELECT c.id, c.type
+			FROM conversations c
+			JOIN conversation_members cm ON cm.conversation_id = c.id
+			WHERE cm.user_id = $1`, [userID])
+		for (const conv of convResult.rows)
+		{
+			if (conv.type === 'dm')
+				await client.query('DELETE FROM conversations WHERE id = $1', [conv.id])
+			else
+			{
+				// group to be handled later ..
+			}
+		}
+		await client.query(`
+			UPDATE users SET
+				is_deleted = TRUE,
+				username = 'deleted_user_' || id,
+				email = 'deleted_' || id || '@deleted.invalid',
+				password = NULL,
+				avatar_url = NULL,
+				google_id = NULL,
+				otp = NULL,
+				otp_expires = NULL,
+				status = 'offline'
+			WHERE id = $1`, [userID])
+		await client.query('COMMIT')
+		res.status(200).json({message: 'Account deleted successfully'})
 	}
-	result = await pool.query('SELECT type FROM conversations WHERE id = $1', [convID])
-	if (result.rows.length)
+	catch (error)
 	{
-		if (result.rows[0].type === 'dm')
-			deleteConv = true
-		// group to be handled later
+		await client.query('ROLLBACK')
+		res.status(500).json({error: 'Failed to delete account'})
 	}
-	result = await pool.query('SELECT 1 FROM messages WHERE conversation_id = $1', [convID])
-	if (result.rows.length)
-		deleteMessages = true
-	
+	finally
+	{
+		client.release()
+	}
 })
 
 export default authRouter
