@@ -37,12 +37,12 @@ io.on('connection', (socket) => {
 			socket.userID = decoded.email
 			connectedUsers.set(decoded.email, socket.id)
 			console.log(`User authenticated: ${decoded.email}`)
-			socket.emit('authenticated', { success: true })
+			socket.emit('authenticated', {success: true})
 		} 
 		catch (error) 
 		{
 			console.error('Authentication error:', error)
-			socket.emit('authenticated', { success: false, error: 'Invalid token' })
+			socket.emit('authenticated', {success: false, error: 'Invalid token'})
 		}
 	})
 	socket.on('join_conversation', (conversationID) => {
