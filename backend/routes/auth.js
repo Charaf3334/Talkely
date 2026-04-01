@@ -158,6 +158,8 @@ authRouter.post('/verify-account', verifyToken, async (req, res) => {
 		const result = await pool.query('SELECT otp, otp_expires FROM users WHERE email = $1', [email])
 		if (result.rows.length === 0)
 			return res.status(403).json({error: 'Invalid email or OTP'})
+		if (email !== req.user.email)
+			return res.status(413).json({error: 'You are not allowed to verify accounts of other users.'})
 		if (new Date(result.rows[0].otp_expires) < new Date())
 			return res.status(403).json({error: 'OTP expired'})
 		const isValid = await bcrypt.compare(otp, result.rows[0].otp)
@@ -215,6 +217,8 @@ authRouter.post('/resend-verification-email', verifyToken, async (req, res) => {
 			return res.status(400).json({error: 'Email cannot be empty'})
 		if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
 			return res.status(403).json({error: 'Please enter a valid email address'})
+		if (email !== req.user.email)
+			return res.status(403).json({error: 'You are not allowed to resend verification email to other users accounts'})
 		const result = await pool.query('SELECT email, auth_provider, username, is_verified FROM users WHERE email = $1', [email])
 		if (result.rows.length === 0)
 			return res.status(403).json({error: 'There is no account linked to this email'})
@@ -396,7 +400,7 @@ authRouter.post('/upload', verifyToken, upload.single('image'), async (req, res)
 			return res.status(400).json({error: 'No file uploaded'})
 		if (!mimeTypes.includes(req.file.mimetype))
 			return res.status(400).json({error: 'Not a valid image'})
-		if (req.file.size > (5 * 1024 * 2024))
+		if (req.file.size > (5 * 1024 * 1024))
 			return res.status(400).json({error: 'Image size is way too big, max allowed size is 5mb'})
 		const fileBase64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`
 		const result = await cloudinary.uploader.upload(fileBase64, {folder: 'talkely_uploads'})
@@ -405,7 +409,6 @@ authRouter.post('/upload', verifyToken, upload.single('image'), async (req, res)
 	}
 	catch (error)
 	{
-		console.log(error)
 		return res.status(500).json({error: "Failed to upload image, try again later"})
 	}
 })
@@ -548,11 +551,7 @@ authRouter.delete('/delete-account', verifyToken, async (req, res) => {
 			return res.status(404).json({error: 'User not found'})
 		const userID = userResult.rows[0].id
 		await client.query('DELETE FROM messages WHERE sender_id = $1', [userID])
-		const convResult = await client.query(`
-			SELECT c.id, c.type
-			FROM conversations c
-			JOIN conversation_members cm ON cm.conversation_id = c.id
-			WHERE cm.user_id = $1`, [userID])
+		const convResult = await client.query(`SELECT c.id, c.type FROM conversations AS c INNER JOIN conversation_members AS cm ON cm.conversation_id = c.id WHERE cm.user_id = $1`, [userID])
 		for (const conv of convResult.rows)
 		{
 			if (conv.type === 'dm')
@@ -562,18 +561,7 @@ authRouter.delete('/delete-account', verifyToken, async (req, res) => {
 				// group to be handled later ..
 			}
 		}
-		await client.query(`
-			UPDATE users SET
-				is_deleted = TRUE,
-				username = 'deleted_user_' || id,
-				email = 'deleted_' || id || '@deleted.invalid',
-				password = NULL,
-				avatar_url = NULL,
-				google_id = NULL,
-				otp = NULL,
-				otp_expires = NULL,
-				status = 'offline'
-			WHERE id = $1`, [userID])
+		await client.query(`UPDATE users SET is_deleted = TRUE, username = 'deleted_user_' || id, email = 'deleted_' || id || '@deleted.invalid', password = NULL, avatar_url = NULL, google_id = NULL, otp = NULL, otp_expires = NULL, status = 'offline' WHERE id = $1`, [userID])
 		await client.query('COMMIT')
 		res.status(200).json({message: 'Account deleted successfully'})
 	}

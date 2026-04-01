@@ -17,8 +17,8 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 		const conversations = await pool.query(`
 			SELECT 
 			c.id, c.type, c.title, c.created_at,
-			m.content as last_message, m.created_at as last_message_time,
-			m.sender_id as last_message_sender_id,
+			m.content AS last_message, m.created_at AS last_message_time,
+			m.sender_id AS last_message_sender_id,
 			CASE WHEN u.is_deleted THEN 'Deleted Account' ELSE u.username END AS other_username,
 			CASE WHEN u.is_deleted THEN NULL ELSE u.avatar_url END AS other_avatar,
 			u.is_deleted AS other_is_deleted,
@@ -41,7 +41,6 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 	}
 	catch (error)
 	{
-		console.error("Error: fetching conversations")
 		return res.status(500).json({error: 'Error fetching conversations'})
 	}
 })
@@ -76,7 +75,6 @@ chatRouter.get('/conversations/:conversationID/messages', verifyToken, async (re
 	}
 	catch (error)
 	{
-		console.error("Error: fetching messages")
 		return res.status(500).json({error: 'Error fetching messages'})
 	}
 })
@@ -106,7 +104,7 @@ chatRouter.post('/messages', verifyToken, async (req, res) => {
 		const otherUserId = otherUser.rows[0].user_id
 		const is_deleted = await pool.query('SELECT is_deleted FROM users WHERE id = $1', [otherUserId])
 		if (is_deleted.rows[0].is_deleted)
-			return res.status(403).json({error: 'You cant send message to this user because his account no longer exist.'})
+			return res.status(403).json({error: 'You cant send message to this user because their account no longer exist.'})
 		content = Encrypt(content)
 		result = await pool.query('INSERT INTO messages(conversation_id, sender_id, content) VALUES ($1, $2, $3) RETURNING *', [convID, userID, content])
 		const newMessage = result.rows[0]
@@ -119,7 +117,6 @@ chatRouter.post('/messages', verifyToken, async (req, res) => {
 	}
 	catch (error)
 	{
-		console.error("Error: sending message")
 		return res.status(500).json({error: 'Error sending message'})
 	}
 })
@@ -159,7 +156,6 @@ chatRouter.post('/conversations/dm', verifyToken, async (req, res) => {
 	}
 	catch (error)
 	{
-		console.error("Error: creating DM")
 		return res.status(500).json({error: 'Failed to create DM'})
 	}
 })
@@ -183,7 +179,6 @@ chatRouter.get('/search', verifyToken, async (req, res) => {
 	}
 	catch (error)
 	{
-		console.error("Error: searching users")
 		return res.status(500).json({error: 'Failed to search for users'})
 	}
 })
@@ -194,7 +189,7 @@ chatRouter.get('/members', verifyToken, async (req, res) => {
 		const email = req.user.email
 		const convID = req.query.conversationID
 		if (!convID)
-			return res.status(400).json({error: 'No conversation id is provided'})
+			return res.status(400).json({error: 'No conversation id is provided as a query param'})
 		const result = await pool.query('SELECT * FROM conversation_members WHERE conversation_id = $1', [convID])
 		if (result.rows.length === 0)
 			return res.status(404).json({error: 'No conversation found with this id'})
@@ -219,14 +214,14 @@ chatRouter.get('/members', verifyToken, async (req, res) => {
 	}
 	catch (error)
 	{
-		console.error("Error: fetching conversation members")
-		console.log(error)
 		return res.status(500).json({error: 'Failed to fetch conversation members'})
 	}
 })
 
 chatRouter.get('/decrypt', verifyToken, async (req, res) => {
 	const message = req.query.message
+	if (!message)
+		return res.status(400).json({error: 'No message is being provided as a query param'})
 	const decrypt = Decrypt(message)
 	return res.status(200).json({message: decrypt})
 })
