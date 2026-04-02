@@ -51,6 +51,44 @@ interface CurrentUser
 	id: number
 }
 
+const ConversationSkeleton = () => (
+	<div className="p-4 border-b border-[#f1f7ed]/10 animate-pulse">
+		<div className="flex items-center gap-3">
+			<div className="w-12 h-12 rounded-full bg-white/10 shrink-0" />
+			<div className="flex-1 min-w-0 space-y-2">
+				<div className="flex justify-between items-center">
+					<div className="h-3.5 bg-white/10 rounded-full w-28" />
+					<div className="h-2.5 bg-white/10 rounded-full w-10" />
+				</div>
+				<div className="h-3 bg-white/10 rounded-full w-40" />
+			</div>
+		</div>
+	</div>
+)
+
+const MessagesSkeleton = () => {
+	const rows = [
+		{mine: false, widths: ['w-48', 'w-36']},
+		{mine: true,  widths: ['w-56']},
+		{mine: false, widths: ['w-32']},
+		{mine: true,  widths: ['w-44', 'w-28']},
+		{mine: false, widths: ['w-52', 'w-40', 'w-24']},
+		{mine: true,  widths: ['w-36']},
+	]
+	return (
+		<div className="flex-1 overflow-hidden p-4 space-y-4 animate-pulse">
+			{rows.map((row, i) => (
+				<div key={i} className={`flex ${row.mine ? 'justify-end' : 'justify-start'} relative`}>
+					<div className={`flex flex-col gap-1.5 ${row.mine ? 'items-end mr-10' : 'items-start ml-10'}`}>
+						{row.widths.map((w, j) => <div key={j} className={`h-8 ${w} bg-white/10 rounded-2xl`}/>)}
+					</div>
+					<div className="w-7 h-7 bg-white/10 rounded-full absolute bottom-0" style={{ [row.mine ? 'right' : 'left']: 0 }} />
+				</div>
+			))}
+		</div>
+	)
+}
+
 const Page = () => {
 	const [selectedChat, setSelectedChat] = useState<number | null>(null)
 	const [message, setMessage] = useState<string>("")
@@ -60,6 +98,7 @@ const Page = () => {
 	const [search, setSearch] = useState<SearchUser[]>([])
 	const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
 	const [loading, setLoading] = useState<boolean>(true)
+	const [messagesLoading, setMessagesLoading] = useState<boolean>(false)
 	const router = useRouter()
 	const [tokenChecked, setTokenChecked] = useState<boolean>(false)
 	const socket = useSocket()
@@ -224,7 +263,7 @@ const Page = () => {
 			return
 		try
 		{
-			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/conversations/${conversationId}/messages?conversationID=${conversationId}`, {headers: {Authorization: `Bearer ${token}`}})
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/conversations/${conversationId}/messages`, {headers: {Authorization: `Bearer ${token}`}})
 			if (res.status === 200)
 			{
 				const data = await res.json()
@@ -320,8 +359,11 @@ const Page = () => {
 		setSelectedChat(conv_id)
 		setDropDown(false)
 		setIsOtherDeleted(false)
+		setMessages([])
+		setMessagesLoading(true)
 		await loadMessages(conv_id)
 		await loadConversationDetails(conv_id)
+		setMessagesLoading(false)
 	}
 
 	const getAvatarText = (title?: string | null) => {
@@ -375,16 +417,20 @@ const Page = () => {
 				if (socket)
 					socket.emit('join_conversation', data.convID)
 				setSelectedChat(data.convID)
+				setMessagesLoading(true)
 				await loadMessages(data.convID)
 				await loadConversationDetails(data.convID)
+				setMessagesLoading(false)
 				setInputSearch('')
 				setClickedInput(false)
 			}
 			if (result.status === 200 && data.message === 'DM already exists')
 			{
 				setSelectedChat(data.convID)
+				setMessagesLoading(true)
 				await loadMessages(data.convID)
 				await loadConversationDetails(data.convID)
+				setMessagesLoading(false)
 				setInputSearch('')
 				setClickedInput(false)
 			}
@@ -486,18 +532,13 @@ const Page = () => {
 								)
 							)}
 						</div>
-						{/* <Tooltip text="Create new group"> // disabled for now
-							<button className="cursor-pointer text-gray-400 hover:text-orange-500 transition-colors duration-300 p-2">
-								<BiPlusCircle size={22} />
-							</button>
-						</Tooltip> */}
 					</div>
 				</div>
 				<div className='flex-1 overflow-y-auto'>
 				{loading ? (
-					<div className="flex justify-center items-center h-32">
-						<div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div>
-					</div>
+					<>
+						{Array.from({length: 7}).map((_, i) => <ConversationSkeleton key={i}/>)}
+					</>
 				) : conversations.length === 0 ? (
 					<div className="text-center p-8 text-gray-400">
 						<p className="text-lg">No conversations yet</p>
@@ -544,7 +585,9 @@ const Page = () => {
 							</button>
 							<div className='relative'>
 								{!errorConvoAvatar && convoAvatarUrl  ? (
-									<img src={convoAvatarUrl } onError={handleConvoAvatarError} alt="tswira" className="w-10 h-10 rounded-full" />
+									<div className="w-10 h-10 rounded-full">
+										<img src={convoAvatarUrl } onError={handleConvoAvatarError} alt="" className="w-full h-full object-cover rounded-full" />
+									</div>
 								) : (
 									<div className='w-10 h-10 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold shadow-lg'>
 										{getAvatarText(convoTitle)}
@@ -573,40 +616,44 @@ const Page = () => {
 							)}
 						</div>
 					</div>
-					<div className='flex-1 overflow-y-auto p-4 space-y-3 backdrop-blur-xl'>
-						{messages.length === 0 
-						? (
-							<div className="flex items-center justify-center h-full">
-								<div className="text-center text-gray-400">
-									<p className="text-lg">No messages yet</p>
-									<p className="text-sm mt-2">Send a message to start the conversation</p>
-								</div>
-							</div>
-						) 
-						: (
-							messages.map((msg) => {
-								const isMine = currentUser && msg.username === currentUser.username
-								return (
-									<div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'} animate-fadeIn relative`}>
-										<div className={`max-w-[150px] ${isMine ? "mr-4" : "ml-4"} md:max-w-md ${isMine ? 'bg-linear-to-r from-orange-500 to-pink-400' : 'bg-white/10 backdrop-blur-md border border-white/5'} rounded-t-2xl ${isMine ? "rounded-bl-2xl" : "rounded-br-2xl"} px-4 py-2 shadow-lg`}>
-											{!isMine && <p className='text-xs text-white/50 mb-1 font-medium'>{msg.is_deleted ? 'Deleted Account' : msg.username}</p>}
-											<p className='text-[#f1f7ed] wrap-break-word'>{msg.content}</p>
-											<p className='text-xs text-white/50 mt-1 text-right opacity-75'>{formatDate(msg.created_at)}</p>
-										</div>
-										<div className="w-7 h-7 bg-linear-to-r from-orange-500 to-pink-400 absolute bottom-0 rounded-full">
-											{msg.avatar_url ? (
-												<img src={msg.avatar_url} alt="" className="rounded-full w-full h-full object-cover"/>
-											) : (
-												<div className="text-[#f1f7ed] w-full h-full flex justify-center items-center">
-													<span className="text-center text-sm md:text-md">{getAvatarText(msg.username)}</span>
-												</div>
-											)}
-										</div>
+					{messagesLoading ? (
+						<MessagesSkeleton/>
+					) : (
+						<div className='flex-1 overflow-y-auto p-4 space-y-3 backdrop-blur-xl'>
+							{messages.length === 0 
+							? (
+								<div className="flex items-center justify-center h-full">
+									<div className="text-center text-gray-400">
+										<p className="text-lg">No messages yet</p>
+										<p className="text-sm mt-2">Send a message to start the conversation</p>
 									</div>
-							)})
-						)}
-						<div ref={messagesEndRef}/>
-					</div>
+								</div>
+							) 
+							: (
+								messages.map((msg) => {
+									const isMine = currentUser && msg.username === currentUser.username
+									return (
+										<div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'} animate-fadeIn relative`}>
+											<div className={`max-w-[150px] ${isMine ? "mr-4" : "ml-4"} md:max-w-md ${isMine ? 'bg-linear-to-r from-orange-500 to-pink-400' : 'bg-white/10 backdrop-blur-md border border-white/5'} rounded-t-2xl ${isMine ? "rounded-bl-2xl" : "rounded-br-2xl"} px-4 py-2 shadow-lg`}>
+												{!isMine && <p className='text-xs text-white/50 mb-1 font-medium'>{msg.is_deleted ? 'Deleted Account' : msg.username}</p>}
+												<p className='text-[#f1f7ed] wrap-break-word'>{msg.content}</p>
+												<p className='text-xs text-white/50 mt-1 text-right opacity-75'>{formatDate(msg.created_at)}</p>
+											</div>
+											<div className="w-7 h-7 bg-linear-to-r from-orange-500 to-pink-400 absolute bottom-0 rounded-full">
+												{msg.avatar_url ? (
+													<img src={msg.avatar_url} alt="" className="rounded-full w-full h-full object-cover"/>
+												) : (
+													<div className="text-[#f1f7ed] w-full h-full flex justify-center items-center">
+														<span className="text-center text-sm md:text-md">{getAvatarText(msg.username)}</span>
+													</div>
+												)}
+											</div>
+										</div>
+								)})
+							)}
+							<div ref={messagesEndRef}/>
+						</div>
+					)}
 					<div className='p-3 md:p-4 border-t border-[#f1f7ed]/20 backdrop-blur-md'>
 						{!isOtherDeleted ? (
 							<div className='flex items-center gap-2 md:gap-3 bg-white/5 border border-gray-700 rounded-xl px-3 md:px-4 py-2 md:py-3 focus-within:border-orange-500/50 transition-colors'>

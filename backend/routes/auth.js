@@ -576,4 +576,8 @@ authRouter.delete('/delete-account', verifyToken, async (req, res) => {
 	}
 })
 
+authRouter.get('/is-awake', (req, res) => {
+	return res.status(200).json({message: 'server is awake'})
+})
+
 export default authRouter
