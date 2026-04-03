@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useEffect, useRef } from "react"
-import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiArrowBack, BiMinusCircle, BiPlusCircle, BiSad, BiSolidTrash, BiErrorAlt } from "react-icons/bi"
+import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiArrowBack, BiSad, BiSolidTrash, BiErrorAlt, BiImage, BiX } from "react-icons/bi"
 import { motion } from "motion/react"
 import { useRouter } from "next/navigation"
 import { useSocket } from "@/hooks/useSocket"
+import { toast } from "sonner"
 
 interface Message
 {
@@ -15,6 +16,7 @@ interface Message
 	avatar_url: string | null
 	sender_id: number
 	is_deleted?: boolean
+	message_type?: 'text' | 'image'
 }
 
 interface Conversation 
@@ -82,7 +84,7 @@ const MessagesSkeleton = () => {
 					<div className={`flex flex-col gap-1.5 ${row.mine ? 'items-end mr-10' : 'items-start ml-10'}`}>
 						{row.widths.map((w, j) => <div key={j} className={`h-8 ${w} bg-white/10 rounded-2xl`}/>)}
 					</div>
-					<div className="w-7 h-7 bg-white/10 rounded-full absolute bottom-0" style={{ [row.mine ? 'right' : 'left']: 0 }} />
+					<div className="w-7 h-7 bg-white/10 rounded-full absolute bottom-0" style={{[row.mine ? 'right' : 'left']: 0}}/>
 				</div>
 			))}
 		</div>
@@ -99,10 +101,12 @@ const Page = () => {
 	const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
 	const [loading, setLoading] = useState<boolean>(true)
 	const [messagesLoading, setMessagesLoading] = useState<boolean>(false)
+	const [imageUploading, setImageUploading] = useState<boolean>(false)
 	const router = useRouter()
 	const [tokenChecked, setTokenChecked] = useState<boolean>(false)
 	const socket = useSocket()
 	const messagesEndRef = useRef<HTMLDivElement>(null)
+	const fileInputRef = useRef<HTMLInputElement>(null)
 	const [inputSearch, setInputSearch] = useState<string>('')
 	const [clickedInput, setClickedInput] = useState<boolean>(false)
 	const [errorSearchAvatar, setErrorSearchAvatar] = useState<{[key: string]: boolean}>({})
@@ -112,6 +116,8 @@ const Page = () => {
 	const [convoAvatarUrl, setConvoAvatarUrl] = useState<string | null>(null)
 	const [isOtherOnline, setIsOtherOnline] = useState<boolean>(false)
 	const [isOtherDeleted, setIsOtherDeleted] = useState<boolean>(false)
+	const [deleteConfirm, setDeleteConfirm] = useState<boolean>(false)
+	const [showImageMessage, setShowImageMessage] = useState<string | null>(null)
 
 	useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})
@@ -123,7 +129,12 @@ const Page = () => {
 		const handleNewMessage = (data: any) => {
 			const isMine = data.senderEmail === currentUser?.email
 			setConversations(prev => {
-				const updated = prev.map(conv => conv.id === data.conversationId ? {...conv, last_message: data.content, last_message_time: data.createdAt, last_message_is_you: isMine} : conv)
+				const updated = prev.map(conv => conv.id === data.conversationId ? {
+					...conv,
+					last_message: data.message_type === 'image' ? '📷 Image' : data.content,
+					last_message_time: data.createdAt,
+					last_message_is_you: isMine
+				} : conv)
 				return [...updated].sort((a, b) => new Date(b.last_message_time || 0).getTime() - new Date(a.last_message_time || 0).getTime())
 			})
 			setMessages(prev => {
@@ -135,7 +146,8 @@ const Page = () => {
 					created_at: data.createdAt,
 					username: data.sender,
 					avatar_url: data.avatar_url || null,
-					sender_id: data.sender_id
+					sender_id: data.sender_id,
+					message_type: data.message_type || 'text'
 				}]
 			})
 		}
@@ -225,6 +237,20 @@ const Page = () => {
 		}
 	}
 
+	useEffect(() => {
+		if (!selectedChat || !currentUser) 
+			return
+		const conv = conversations.find(c => c.id === selectedChat)
+		if (conv) 
+		{
+			setConvoTitle(conv.other_is_deleted ? 'Deleted Account' : conv.other_username || '')
+			setConvoAvatarUrl(conv.other_is_deleted ? null : conv.other_avatar || null)
+			setIsOtherOnline(conv.other_is_deleted ? false : !!conv.other_is_online)
+			setIsOtherDeleted(!!conv.other_is_deleted)
+			setErrorConvoAvatar(false)
+		}
+	}, [selectedChat, conversations])
+
 	const loadConversationDetails = async (conversationId: number) => {
 		if (!currentUser) 
 			return
@@ -236,7 +262,7 @@ const Page = () => {
 			return
 		try
 		{
-			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/members?conversationID=${conversationId}`, {headers: { Authorization: `Bearer ${token}`}})
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/members?conversationID=${conversationId}`, {headers: {Authorization: `Bearer ${token}`}})
 			if (res.status === 200)
 			{
 				const data: {members: SearchUser[]} = await res.json()
@@ -294,7 +320,8 @@ const Page = () => {
 				},
 				body: JSON.stringify({
 					convID: selectedChat,
-					content: messageContent
+					content: messageContent,
+					message_type: 'text'
 				})
 			})
 			if (res.status === 201)
@@ -308,7 +335,8 @@ const Page = () => {
 					created_at: data.message.created_at,
 					username: currentUser?.username || '',
 					avatar_url: currentUser?.avatar_url || null,
-					sender_id: currentUser?.id || 0
+					sender_id: currentUser?.id || 0,
+					message_type: 'text'
 				}
 				setMessages(prev => [...prev, newMessage])
 				setConversations(prev => prev.map(conv => (
@@ -320,6 +348,7 @@ const Page = () => {
 						id: data.message.id,
 						conversationId: selectedChat,
 						content: msg.message,
+						message_type: 'text',
 						sender: currentUser?.username,
 						senderEmail: currentUser?.email,
 						sender_id: currentUser?.id,
@@ -337,16 +366,124 @@ const Page = () => {
 		}
 	}
 
+	const sendImage = async (file: File) => {
+		if (!selectedChat)
+			return
+		const token = localStorage.getItem('token')
+		if (!token)
+			return
+		if (fileInputRef.current)
+			fileInputRef.current.value = ''
+		setImageUploading(true)
+		try
+		{
+			const formData = new FormData()
+			formData.append('image', file)
+			const uploadRes = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/messages/upload-image`,{
+				method: 'POST',
+				headers: {Authorization: `Bearer ${token}`},
+				body: formData
+			})
+			if (!uploadRes.ok)
+			{
+				const message = await uploadRes.json()
+				toast.error(message.error, {
+					style: {
+						background: 'red',
+						color: 'white',
+						border: 'none'
+					}
+				})
+				return
+			}
+			const {url} = await uploadRes.json()
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/messages`,{
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					Authorization: `Bearer ${token}`
+				},
+				body: JSON.stringify({
+					convID: selectedChat,
+					content: url,
+					message_type: 'image'
+				})
+			})
+			if (res.status === 201)
+			{
+				const data = await res.json()
+				const newMessage: Message = {
+					id: data.message.id,
+					content: url,
+					created_at: data.message.created_at,
+					username: currentUser?.username || '',
+					avatar_url: currentUser?.avatar_url || null,
+					sender_id: currentUser?.id || 0,
+					message_type: 'image'
+				}
+				setMessages(prev => [...prev, newMessage])
+				setConversations(prev => prev.map(conv => conv.id === selectedChat ? {...conv, last_message: '📷 Image', last_message_time: data.message.created_at, last_message_is_you: true} : conv))
+				if (socket)
+				{
+					socket.emit('send_message', {
+						id: data.message.id,
+						conversationId: selectedChat,
+						content: url,
+						message_type: 'image',
+						sender: currentUser?.username,
+						senderEmail: currentUser?.email,
+						sender_id: currentUser?.id,
+						avatar_url: currentUser?.avatar_url,
+						createdAt: data.message.created_at
+					})
+				}
+			}
+		}
+		catch (error)
+		{
+			console.error('Failed to send image:', error)
+		}
+		finally
+		{
+			setImageUploading(false)
+		}
+	}
+
 	const handleCloseChat = () => {
 		if (socket && selectedChat)
 			socket.emit('leave_conversation', selectedChat)
 		setSelectedChat(null)
 		setMessages([])
 		setDropDown(false)
+		setDeleteConfirm(false)
 		setConvoTitle('')
 		setConvoAvatarUrl(null)
 		setErrorConvoAvatar(false)
 		setIsOtherDeleted(false)
+	}
+
+	const handleDeleteConversation = async () => {
+		if (!selectedChat)
+			return
+		const token = localStorage.getItem('token')
+		if (!token)
+			return
+		try
+		{
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/conversations/${selectedChat}`, {
+				method: 'DELETE',
+				headers: {Authorization: `Bearer ${token}`}
+			})
+			if (res.status === 200)
+			{
+				setConversations(prev => prev.filter(conv => conv.id !== selectedChat))
+				handleCloseChat()
+			}
+		}
+		catch (error)
+		{
+			console.error('Failed to delete conversation:', error)
+		}
 	}
 
 	const handleChangingConversation = async (conv_id: number) => {
@@ -358,12 +495,16 @@ const Page = () => {
 		}
 		setSelectedChat(conv_id)
 		setDropDown(false)
+		setDeleteConfirm(false)
 		setIsOtherDeleted(false)
 		setMessages([])
 		setMessagesLoading(true)
 		await loadMessages(conv_id)
 		await loadConversationDetails(conv_id)
 		setMessagesLoading(false)
+		setTimeout(() => {
+			messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})
+		}, 50)
 	}
 
 	const getAvatarText = (title?: string | null) => {
@@ -574,7 +715,7 @@ const Page = () => {
 				)}
 				</div>
 			</div>
-			<div className={`${selectedChat ? 'flex' : 'hidden md:flex'} flex-1 flex-col`}>
+			<div className={`${selectedChat ? 'flex' : 'hidden md:flex'} flex-1 flex-col ${showImageMessage ? 'overflow-hidden' : ''}`}>
 				{selectedChat 
 				? (
 				<>
@@ -603,15 +744,33 @@ const Page = () => {
 							</div>
 						</div>
 						<div className="relative">
-							<button className='p-2 cursor-pointer hover:bg-white/5 rounded-lg transition-colors duration-300' onClick={() => setDropDown(!dropdown)}>
+							<button className='p-2 cursor-pointer hover:bg-white/5 rounded-lg transition-colors duration-300' onClick={() => { setDropDown(!dropdown); setDeleteConfirm(false) }}>
 								<BiDotsVerticalRounded size={24} className='text-gray-400' />
 							</button>
 							{dropdown && (
-								<div className="absolute top-full p-2 right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-xl overflow-hidden z-50">
+								<div className="absolute top-full p-2 right-0 mt-2 w-48 bg-neutral-900 backdrop-blur-md rounded-xl shadow-xl overflow-hidden z-50">
 									<div onClick={handleCloseChat} className='cursor-pointer rounded-xl flex items-center justify-between text-sm text-neutral-200 hover:bg-white/10 hover:text-white transition-colors p-2'>
 										<span>Close chat</span>
 										<BiMessageAltX size={20} />
 									</div>
+									{!deleteConfirm ? (
+										<div onClick={() => setDeleteConfirm(true)} className='cursor-pointer rounded-xl flex items-center justify-between text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors p-2 mt-1'>
+											<span>Delete chat</span>
+											<BiSolidTrash size={18} />
+										</div>
+									) : (
+										<div className="mt-1 p-2 rounded-xl bg-red-500/10 border border-red-500/20">
+											<p className="text-xs text-red-300 mb-2">Are you sure?</p>
+											<div className="flex gap-2">
+												<button onClick={handleDeleteConversation} className="flex-1 cursor-pointer text-xs bg-red-500 hover:bg-red-600 text-white rounded-lg py-1 transition-colors">
+													Delete
+												</button>
+												<button onClick={() => setDeleteConfirm(false)} className="flex-1 cursor-pointer text-xs bg-white/10 hover:bg-white/20 text-neutral-200 rounded-lg py-1 transition-colors">
+													Cancel
+												</button>
+											</div>
+										</div>
+									)}
 								</div>
 							)}
 						</div>
@@ -630,33 +789,68 @@ const Page = () => {
 								</div>
 							) 
 							: (
-								messages.map((msg) => {
-									const isMine = currentUser && msg.username === currentUser.username
-									return (
-										<div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'} animate-fadeIn relative`}>
-											<div className={`max-w-[150px] ${isMine ? "mr-4" : "ml-4"} md:max-w-md ${isMine ? 'bg-linear-to-r from-orange-500 to-pink-400' : 'bg-white/10 backdrop-blur-md border border-white/5'} rounded-t-2xl ${isMine ? "rounded-bl-2xl" : "rounded-br-2xl"} px-4 py-2 shadow-lg`}>
-												{!isMine && <p className='text-xs text-white/50 mb-1 font-medium'>{msg.is_deleted ? 'Deleted Account' : msg.username}</p>}
-												<p className='text-[#f1f7ed] wrap-break-word'>{msg.content}</p>
-												<p className='text-xs text-white/50 mt-1 text-right opacity-75'>{formatDate(msg.created_at)}</p>
-											</div>
-											<div className="w-7 h-7 bg-linear-to-r from-orange-500 to-pink-400 absolute bottom-0 rounded-full">
-												{msg.avatar_url ? (
-													<img src={msg.avatar_url} alt="" className="rounded-full w-full h-full object-cover"/>
-												) : (
-													<div className="text-[#f1f7ed] w-full h-full flex justify-center items-center">
-														<span className="text-center text-sm md:text-md">{getAvatarText(msg.username)}</span>
+								<>
+									{messages.map((msg) => {
+										const isMine = currentUser && msg.username === currentUser.username
+										const isImage = msg.message_type === 'image'
+										return (
+											<div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'} animate-fadeIn relative`}>
+												{!isImage && (
+													<div className={`max-w-[150px] ${isMine ? "mr-4" : "ml-4"} md:max-w-md ${isMine ? 'bg-linear-to-r from-orange-500 to-pink-400' : 'bg-white/10 backdrop-blur-md border border-white/5'} rounded-t-2xl ${isMine ? "rounded-bl-2xl" : "rounded-br-2xl"} px-4 py-2 shadow-lg`}>
+														{!isMine && <p className='text-xs text-white/50 mb-1 font-medium'>{msg.is_deleted ? 'Deleted Account' : msg.username}</p>}
+														<p className='text-[#f1f7ed] wrap-break-word'>{msg.content}</p>
+														<p className='text-xs text-white/50 mt-1 text-right opacity-75'>{formatDate(msg.created_at)}</p>
 													</div>
 												)}
+												{isImage && (
+													<div className={`${isMine ? "mr-4" : "ml-4"} flex flex-col gap-1`}>
+														<img src={msg.content} alt="" className="max-w-[200px] md:max-w-sm rounded-xl cursor-pointer shadow-lg"
+															onClick={() => setShowImageMessage(msg.content)}/>
+														<p className={`text-xs text-white/50 opacity-75 text-right ${isMine ? 'mr-4' : ''}`}>{formatDate(msg.created_at)}</p>
+													</div>
+												)}
+												<div className="w-7 h-7 bg-linear-to-r from-orange-500 to-pink-400 absolute bottom-0 rounded-full">
+													{msg.avatar_url ? (
+														<img src={msg.avatar_url} alt="" className="rounded-full w-full h-full object-cover"/>
+													) : (
+														<div className="text-[#f1f7ed] w-full h-full flex justify-center items-center">
+															<span className="text-center text-sm md:text-md">{getAvatarText(msg.username)}</span>
+														</div>
+													)}
+												</div>
 											</div>
-										</div>
-								)})
+										)
+									})}
+								</>
 							)}
 							<div ref={messagesEndRef}/>
+						</div>
+					)}
+					{showImageMessage && (
+						<div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setShowImageMessage(null)}>
+							<div className="relative flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+								<img src={showImageMessage} alt="" className="max-w-[90vw] max-h-[90vh] w-auto h-auto object-contain rounded-lg shadow-2xl"/>
+								<button onClick={() => setShowImageMessage(null)} className="cursor-pointer absolute top-2 right-2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors z-10" title="close">
+									<BiX size={20}/>
+								</button>
+							</div>
 						</div>
 					)}
 					<div className='p-3 md:p-4 border-t border-[#f1f7ed]/20 backdrop-blur-md'>
 						{!isOtherDeleted ? (
 							<div className='flex items-center gap-2 md:gap-3 bg-white/5 border border-gray-700 rounded-xl px-3 md:px-4 py-2 md:py-3 focus-within:border-orange-500/50 transition-colors'>
+								<input ref={fileInputRef} type="file" accept="image/jpeg,image/png" className="hidden"
+									onChange={(e) => {
+										if (e.target.files?.[0])
+											sendImage(e.target.files[0])
+									}}/>
+								<button onClick={() => fileInputRef.current?.click()} disabled={imageUploading} className={`p-1 rounded-lg transition-colors duration-300 ${imageUploading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white/10 cursor-pointer'}`} title="Send image">
+									{imageUploading ? (
+										<div className="w-5 h-5 border-2 border-gray-400 border-t-orange-500 rounded-full animate-spin" />
+									) : (
+										<BiImage size={22} className='text-gray-400'/>
+									)}
+								</button>
 								<input type="text" value={message} onChange={(e) => setMessage(e.target.value)} placeholder='Type a message...' className='flex-1 bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500 text-sm md:text-base'
 									onKeyDown={(e) => {
 										if (e.key === 'Enter' && !e.shiftKey)

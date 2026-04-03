@@ -8,3 +8,31 @@
 body {
   font-family: var(--font-geist-sans);
 }
+
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+
+::-webkit-scrollbar-track {
+	background: rgba(255, 255, 255, 0.05);
+	border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+	background: linear-gradient(to bottom, #f97316, #ec4899);
+	border-radius: 10px;
+	border: 2px solid transparent;
+	background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: linear-gradient(to bottom, #ea580c, #be185d);
+	border: 2px solid transparent;
+	background-clip: padding-box;
+}
+
+* {
+	scrollbar-color: #f97316 rgba(255, 255, 255, 0.05);
+	scrollbar-width: thin;
+}

@@ -19,7 +19,7 @@ const Footer = () => {
 					</Link>
 				</Tooltip>
 			</div>
-			<p className="text-sm md:text-md text-gray-500">© {createdDate} - {new Date().getFullYear()} Talkely. All rights reserved.</p>
+			<p className="text-sm md:text-md text-gray-500 mb-2 md:mb-0">© {createdDate} - {new Date().getFullYear()} Talkely. All rights reserved.</p>
 			<div className="hidden md:flex text-gray-500 gap-2 items-center">
 				<Link href={'/privacy-policy'}>
 					<span className="text-sm md:text-md hover:text-gray-500/80 transition-all duration-300 hover:underline hover:underline-offset-1">Privacy Policy</span>

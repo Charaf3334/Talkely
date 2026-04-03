@@ -3,6 +3,7 @@ import { DM_Serif_Display } from "next/font/google"
 import "./globals.css"
 import Navbar from "./Navbar"
 import Background from "./Background"
+import { Toaster } from "sonner"
 
 const dmSerif = DM_Serif_Display({
 	subsets: ['latin'],
@@ -31,6 +32,7 @@ export default function RootLayout({
         <Navbar />
         <main>
           {children}
+		  <Toaster richColors position="top-center" />
         </main>
          </div>
       </body>

@@ -3,6 +3,7 @@ import pool from '../utils/db.js'
 import { verifyToken } from '../middlewares/mid_auth.js'
 import Encrypt from '../utils/encrypt.js'
 import Decrypt from '../utils/decrypt.js'
+import { cloudinary, upload } from '../utils/uploader.js'
 
 const chatRouter = express.Router()
 
@@ -19,6 +20,7 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 			c.id, c.type, c.title, c.created_at,
 			m.content AS last_message, m.created_at AS last_message_time,
 			m.sender_id AS last_message_sender_id,
+			m.message_type AS last_message_type,
 			CASE WHEN u.is_deleted THEN 'Deleted Account' ELSE u.username END AS other_username,
 			CASE WHEN u.is_deleted THEN NULL ELSE u.avatar_url END AS other_avatar,
 			u.is_deleted AS other_is_deleted,
@@ -33,10 +35,15 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 			LEFT JOIN messages m ON clm.message_id = m.id
 			LEFT JOIN conversation_members cm2 ON c.id = cm2.conversation_id AND cm2.user_id != $1
 			LEFT JOIN users u ON cm2.user_id = u.id
-			WHERE cm.user_id = $1
+			WHERE cm.user_id = $1 AND cm.is_hidden = FALSE
 			ORDER BY m.created_at DESC NULLS LAST`, [userID])
 		for (let i = 0; i < conversations.rows.length; i++)
-			conversations.rows[i].last_message = Decrypt(conversations.rows[i].last_message)
+		{
+			if (conversations.rows[i].last_message_type === 'image')
+				conversations.rows[i].last_message = '📷 Image'
+			else
+				conversations.rows[i].last_message = Decrypt(conversations.rows[i].last_message)
+		}
 		res.status(200).json({conversations: conversations.rows})
 	}
 	catch (error)
@@ -61,16 +68,19 @@ chatRouter.get('/conversations/:conversationID/messages', verifyToken, async (re
 			return res.status(403).json({error: 'Not authorized to view this conversation'})
 		const messages = await pool.query(`
 			SELECT 
-			m.id, m.content, m.created_at, m.sender_id,
+			m.id, m.content, m.created_at, m.sender_id, m.message_type,
 			CASE WHEN u.is_deleted THEN 'Deleted Account' ELSE u.username END AS username,
 			CASE WHEN u.is_deleted THEN NULL ELSE u.avatar_url END AS avatar_url,
 			u.is_deleted
-			FROM messages m
+			FROM messages AS m
 			JOIN users u ON m.sender_id = u.id
 			WHERE m.conversation_id = $1
 			ORDER BY m.created_at ASC`, [convID])
 		for (let i = 0; i < messages.rows.length; i++)
-			messages.rows[i].content = Decrypt(messages.rows[i].content)
+		{
+			if (messages.rows[i].message_type === 'text')
+				messages.rows[i].content = Decrypt(messages.rows[i].content)
+		}
 		res.status(200).json({messages: messages.rows})
 	}
 	catch (error)
@@ -85,11 +95,15 @@ chatRouter.post('/messages', verifyToken, async (req, res) => {
 		const email = req.user.email
 		if (!req.body)
 			return res.status(400).json({error: 'No body is provided'})
-		let {convID, content} = req.body
+		let {convID, content, message_type} = req.body
 		if (!convID || !content)
 			return res.status(400).json({error: 'Some fields are missing'})
 		if (typeof(convID) !== 'number' || typeof(content) !== 'string')
 			return res.status(400).json({error: 'Invalid data type'})
+		if (!message_type)
+			message_type = 'text'
+		if (!['text', 'image'].includes(message_type))
+			return res.status(400).json({error: 'Invalid message type'})
 		content = content.trim()
 		if (!content)
 			return res.status(400).json({error: 'Message cannot be empty'})
@@ -105,19 +119,43 @@ chatRouter.post('/messages', verifyToken, async (req, res) => {
 		const is_deleted = await pool.query('SELECT is_deleted FROM users WHERE id = $1', [otherUserId])
 		if (is_deleted.rows[0].is_deleted)
 			return res.status(403).json({error: 'You cant send message to this user because their account no longer exist.'})
-		content = Encrypt(content)
-		result = await pool.query('INSERT INTO messages(conversation_id, sender_id, content) VALUES ($1, $2, $3) RETURNING *', [convID, userID, content])
+		const storedContent = message_type === 'text' ? Encrypt(content) : content
+		result = await pool.query('INSERT INTO messages(conversation_id, sender_id, content, message_type) VALUES ($1, $2, $3, $4) RETURNING *', [convID, userID, storedContent, message_type])
 		const newMessage = result.rows[0]
-		await pool.query(`
-			INSERT INTO conversation_last_message(conversation_id, message_id, updated_at)
-			VALUES ($1, $2, CURRENT_TIMESTAMP)
-			ON CONFLICT (conversation_id)
-			DO UPDATE SET message_id = $2, updated_at = CURRENT_TIMESTAMP`, [convID, newMessage.id])
+		await pool.query(`INSERT INTO conversation_last_message(conversation_id, message_id, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP) ON CONFLICT (conversation_id) DO UPDATE SET message_id = $2, updated_at = CURRENT_TIMESTAMP`, [convID, newMessage.id])
+		await pool.query('UPDATE conversation_members SET is_hidden = FALSE WHERE conversation_id = $1', [convID])
 		res.status(201).json({message: newMessage})
 	}
 	catch (error)
 	{
 		return res.status(500).json({error: 'Error sending message'})
+	}
+})
+
+chatRouter.post('/messages/upload-image', verifyToken, upload.single('image'), async (req, res) => {
+	try
+	{
+		const mimeTypes = ['image/jpeg', 'image/png']
+		if (!req.file)
+			return res.status(400).json({error: 'No file uploaded'})
+		if (!mimeTypes.includes(req.file.mimetype))
+			return res.status(400).json({error: 'Invalid image type. Allowed: JPEG, PNG'})
+		if (req.file.size > 5 * 1024 * 1024)
+			return res.status(400).json({error: 'Max image size is 5MB'})
+		const fileBase64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+		const result = await cloudinary.uploader.upload(fileBase64, {
+			folder: 'talkely_chat_images',
+			quality: 'auto',
+			fetch_format: 'auto',
+			width: 1200,
+			crop: 'limit',
+			dpr: 'auto'
+		})
+		return res.status(200).json({url: result.secure_url})
+	}
+	catch (error)
+	{
+		return res.status(500).json({error: 'Failed to upload image'})
 	}
 })
 
@@ -141,14 +179,17 @@ chatRouter.post('/conversations/dm', verifyToken, async (req, res) => {
 		const currentUser = result.rows.find(user => user.email === email)
 		const otherUser = result.rows.find(user => user.email === otherUserEmail)
 		const existingDM = await pool.query(`
-			SELECT c.id FROM conversations c
-			JOIN conversation_members cm1 ON c.id = cm1.conversation_id
-			JOIN conversation_members cm2 ON c.id = cm2.conversation_id
+			SELECT c.id FROM conversations AS c
+			JOIN conversation_members AS cm1 ON c.id = cm1.conversation_id
+			JOIN conversation_members AS cm2 ON c.id = cm2.conversation_id
 			WHERE c.type = 'dm'
 			AND cm1.user_id = $1
 			AND cm2.user_id = $2`, [currentUser.id, otherUser.id])
 		if (existingDM.rows.length > 0)
+		{
+			await pool.query('UPDATE conversation_members SET is_hidden = FALSE WHERE conversation_id = $1 AND user_id = $2', [existingDM.rows[0].id, currentUser.id])
 			return res.status(200).json({convID: existingDM.rows[0].id, message: 'DM already exists'})
+		}
 		const newDM = await pool.query('INSERT INTO conversations(type, title) VALUES ($1, $2) RETURNING id', ['dm', otherUser.username])
 		const convID = newDM.rows[0].id
 		await pool.query('INSERT INTO conversation_members(conversation_id, user_id) VALUES ($1, $2), ($1, $3)', [convID, currentUser.id, otherUser.id])
@@ -157,6 +198,29 @@ chatRouter.post('/conversations/dm', verifyToken, async (req, res) => {
 	catch (error)
 	{
 		return res.status(500).json({error: 'Failed to create DM'})
+	}
+})
+
+chatRouter.delete('/conversations/:conversationID', verifyToken, async (req, res) => {
+	try
+	{
+		const email = req.user.email
+		const convID = req.params.conversationID
+		if (!convID)
+			return res.status(400).json({error: 'Conversation ID is required'})
+		const result = await pool.query('SELECT id FROM users WHERE email = $1', [email])
+		if (result.rows.length === 0)
+			return res.status(400).json({error: 'Invalid email'})
+		const userID = result.rows[0].id
+		const checkMember = await pool.query('SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2', [convID, userID])
+		if (checkMember.rows.length === 0)
+			return res.status(403).json({error: 'You are not a member of this conversation'})
+		await pool.query('UPDATE conversation_members SET is_hidden = TRUE WHERE conversation_id = $1 AND user_id = $2', [convID, userID])
+		return res.status(200).json({message: 'Conversation deleted successfully'})
+	}
+	catch (error)
+	{
+		return res.status(500).json({error: 'Failed to delete conversation'})
 	}
 })
 
