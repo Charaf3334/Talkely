@@ -7,6 +7,7 @@ import jwt from 'jsonwebtoken'
 import { verifyToken } from '../middlewares/mid_auth.js'
 import crypto from 'crypto'
 import { cloudinary, upload } from '../utils/uploader.js'
+import { checkIsAccountVerified } from '../utils/verify.js'
 
 const authRouter = express.Router()
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, `${process.env.HOSTNAME}:${process.env.PORT}/auth/google/callback`)
@@ -190,7 +191,7 @@ authRouter.post('/is-account-verified', verifyToken, async (req, res) => {
 		if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
 			return res.status(403).json({error: 'Please enter a valid email address'})
 		if (email !== req.user.email)
-			return res.status(413).json({error: 'You are not allowed to see other users'})
+			return res.status(403).json({error: 'You are not allowed to see other users'})
 		const result = await pool.query('SELECT is_verified FROM users WHERE email = $1', [email])
 		if (result.rows.length === 0)
 			return res.status(403).json({error: 'Invalid email'})
@@ -395,6 +396,10 @@ authRouter.get('/me', verifyToken, async (req, res) => {
 authRouter.post('/upload', verifyToken, upload.single('image'), async (req, res) => {
 	try
 	{
+		const token = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(token, req.user.email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		const mimeTypes = ['image/jpeg', 'image/png']
 		if (!req.file)
 			return res.status(400).json({error: 'No file uploaded'})
@@ -433,6 +438,10 @@ authRouter.get('/auth-provider', verifyToken, async (req, res) => {
 authRouter.post('/change-password', verifyToken, async (req, res) => {
 	try
 	{
+		const token = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(token, req.user.email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		const user = req.user
 		if (!req.body)
 			return res.status(400).json({error: 'No body is provided'})
@@ -465,6 +474,10 @@ authRouter.post('/change-password', verifyToken, async (req, res) => {
 authRouter.post('/change-email', verifyToken, async (req, res) => {
 	try
 	{
+		const jwttoken = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(jwttoken, req.user.email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		const user = req.user
 		if (!req.body)
 			return res.status(400).json({error: 'No body is provided'})
@@ -503,6 +516,10 @@ authRouter.post('/change-email', verifyToken, async (req, res) => {
 authRouter.post('/change-username', verifyToken, async (req, res) => {
 	try
 	{
+		const jwttoken = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(jwttoken, req.user.email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		const user = req.user
 		if (!req.body)
 			return res.status(400).json({error: 'No body is provided'})
@@ -541,6 +558,10 @@ authRouter.post('/change-username', verifyToken, async (req, res) => {
 })
 
 authRouter.delete('/delete-account', verifyToken, async (req, res) => {
+	const token = req.headers.authorization?.split(' ')[1]
+	const response = await checkIsAccountVerified(token, req.user.email)
+	if (!response.status)
+		return res.status(401).json({error: response.error})
 	const user = req.user
 	const client = await pool.connect()
 	try

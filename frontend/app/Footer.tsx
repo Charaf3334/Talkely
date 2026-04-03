@@ -2,7 +2,7 @@
 
 import { BiLogoGithub } from "react-icons/bi"
 import Link from "next/link"
-import Tooltip from "./Tooltip"
+import { Tooltip } from "@nextui-org/tooltip"
 
 const Footer = () => {
   const createdDate = 2025
@@ -13,7 +13,7 @@ const Footer = () => {
 					<span className="text-sm md:text-md hover:text-gray-500/80 transition-all duration-300 hover:underline hover:underline-offset-1">Privacy Policy</span>
 				</Link>
 				<span>|</span>
-				<Tooltip text="Project repository">
+				<Tooltip content="Project repository" placement="top" classNames={{base: "before:bg-zinc-800", content: "py-2 px-3 shadow-xl text-white bg-zinc-800 rounded-lg border border-zinc-700 text-xs font-medium"}}>
 					<Link href={'https://github.com/Charaf3334/Talkely'} target="_blank">
 						<BiLogoGithub size={20} className="hover:text-gray-500/80 transition-all duration-300 mt-1"/>
 					</Link>
@@ -25,7 +25,7 @@ const Footer = () => {
 					<span className="text-sm md:text-md hover:text-gray-500/80 transition-all duration-300 hover:underline hover:underline-offset-1">Privacy Policy</span>
 				</Link>
 				<span>|</span>
-				<Tooltip text="Project repository">
+				<Tooltip content="Project repository" placement="top" classNames={{base: "before:bg-zinc-800", content: "py-2 px-3 shadow-xl text-white bg-zinc-800 rounded-lg border border-zinc-700 text-xs font-medium"}}>
 					<Link href={'https://github.com/Charaf3334/Talkely'} target="_blank">
 						<BiLogoGithub size={20} className="hover:text-gray-500/80 transition-all duration-300 mt-1"/>
 					</Link>

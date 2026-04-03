@@ -4,6 +4,7 @@ import { verifyToken } from '../middlewares/mid_auth.js'
 import Encrypt from '../utils/encrypt.js'
 import Decrypt from '../utils/decrypt.js'
 import { cloudinary, upload } from '../utils/uploader.js'
+import { checkIsAccountVerified } from '../utils/verify.js'
 
 const chatRouter = express.Router()
 
@@ -11,6 +12,10 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 	try
 	{
 		const email = req.user.email
+		const token = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(token, email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		const result = await pool.query('SELECT id FROM users WHERE email = $1', [email])
 		if (result.rows.length === 0)
 			return res.status(400).json({error: 'Invalid email'})
@@ -59,6 +64,10 @@ chatRouter.get('/conversations/:conversationID/messages', verifyToken, async (re
 		const email = req.user.email
 		if (!convID)
 			return res.status(400).json({error: 'Conversation ID is required'})
+		const token = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(token, req.user.email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		const result = await pool.query('SELECT id FROM users WHERE email = $1', [email])
 		if (result.rows.length === 0)
 			return res.status(400).json({error: 'Invalid email'})
@@ -93,6 +102,10 @@ chatRouter.post('/messages', verifyToken, async (req, res) => {
 	try
 	{
 		const email = req.user.email
+		const token = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(token, email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		if (!req.body)
 			return res.status(400).json({error: 'No body is provided'})
 		let {convID, content, message_type} = req.body
@@ -135,6 +148,10 @@ chatRouter.post('/messages', verifyToken, async (req, res) => {
 chatRouter.post('/messages/upload-image', verifyToken, upload.single('image'), async (req, res) => {
 	try
 	{
+		const token = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(token, req.user.email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		const mimeTypes = ['image/jpeg', 'image/png']
 		if (!req.file)
 			return res.status(400).json({error: 'No file uploaded'})
@@ -163,6 +180,10 @@ chatRouter.post('/conversations/dm', verifyToken, async (req, res) => {
 	try
 	{
 		const email = req.user.email
+		const token = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(token, email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		if (!req.body)
 			return res.status(400).json({error: 'No body is provided'})
 		let {otherUserEmail} = req.body
@@ -205,6 +226,10 @@ chatRouter.delete('/conversations/:conversationID', verifyToken, async (req, res
 	try
 	{
 		const email = req.user.email
+		const token = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(token, email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		const convID = req.params.conversationID
 		if (!convID)
 			return res.status(400).json({error: 'Conversation ID is required'})
@@ -228,6 +253,10 @@ chatRouter.get('/search', verifyToken, async (req, res) => {
 	try
 	{
 		const username = req.query.username
+		const token = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(token, req.user.email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		if (!username)
 			return res.status(400).json({error: 'No username is provided'})
 		const users = []
@@ -251,6 +280,10 @@ chatRouter.get('/members', verifyToken, async (req, res) => {
 	try
 	{
 		const email = req.user.email
+		const token = req.headers.authorization?.split(' ')[1]
+		const response = await checkIsAccountVerified(token, email)
+		if (!response.status)
+			return res.status(401).json({error: response.error})
 		const convID = req.query.conversationID
 		if (!convID)
 			return res.status(400).json({error: 'No conversation id is provided as a query param'})
@@ -283,6 +316,10 @@ chatRouter.get('/members', verifyToken, async (req, res) => {
 })
 
 chatRouter.get('/decrypt', verifyToken, async (req, res) => {
+	const token = req.headers.authorization?.split(' ')[1]
+	const response = await checkIsAccountVerified(token, req.user.email)
+	if (!response.status)
+		return res.status(401).json({error: response.error})
 	const message = req.query.message
 	if (!message)
 		return res.status(400).json({error: 'No message is being provided as a query param'})

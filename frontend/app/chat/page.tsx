@@ -6,6 +6,7 @@ import { motion } from "motion/react"
 import { useRouter } from "next/navigation"
 import { useSocket } from "@/hooks/useSocket"
 import { toast } from "sonner"
+import { Tooltip } from "@nextui-org/tooltip"
 
 interface Message
 {
@@ -118,6 +119,7 @@ const Page = () => {
 	const [isOtherDeleted, setIsOtherDeleted] = useState<boolean>(false)
 	const [deleteConfirm, setDeleteConfirm] = useState<boolean>(false)
 	const [showImageMessage, setShowImageMessage] = useState<string | null>(null)
+	const [isSendingMessageText, setIsSendingMessageText] = useState<boolean>(false)
 
 	useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})
@@ -303,13 +305,14 @@ const Page = () => {
 	}
 
 	const sendMessage = async () => {
-		if (!message.trim() || !selectedChat) 
+		if (!message.trim() || !selectedChat || isSendingMessageText) 
 			return
 		const token = localStorage.getItem('token')
 		if (!token)
 			return
 		const messageContent = message.trim()
 		setMessage('')
+		setIsSendingMessageText(true)
 		try
 		{
 			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/messages`, {
@@ -363,6 +366,10 @@ const Page = () => {
 		catch (error)
 		{
 			setMessage(messageContent)
+		}
+		finally
+		{
+			setIsSendingMessageText(false)
 		}
 	}
 
@@ -575,7 +582,9 @@ const Page = () => {
 				setInputSearch('')
 				setClickedInput(false)
 			}
-				
+			setTimeout(() => {
+				messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})
+			}, 50)
 		}
 	}
 
@@ -830,7 +839,7 @@ const Page = () => {
 						<div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={() => setShowImageMessage(null)}>
 							<div className="relative flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
 								<img src={showImageMessage} alt="" className="max-w-[90vw] max-h-[90vh] w-auto h-auto object-contain rounded-lg shadow-2xl"/>
-								<button onClick={() => setShowImageMessage(null)} className="cursor-pointer absolute top-2 right-2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors z-10" title="close">
+								<button onClick={() => setShowImageMessage(null)} className="cursor-pointer absolute top-2 right-2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors z-10">
 									<BiX size={20}/>
 								</button>
 							</div>
@@ -844,11 +853,13 @@ const Page = () => {
 										if (e.target.files?.[0])
 											sendImage(e.target.files[0])
 									}}/>
-								<button onClick={() => fileInputRef.current?.click()} disabled={imageUploading} className={`p-1 rounded-lg transition-colors duration-300 ${imageUploading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white/10 cursor-pointer'}`} title="Send image">
+								<button onClick={() => fileInputRef.current?.click()} disabled={imageUploading} className={`p-1 rounded-lg transition-colors duration-300 ${imageUploading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white/10 cursor-pointer'}`}>
 									{imageUploading ? (
-										<div className="w-5 h-5 border-2 border-gray-400 border-t-orange-500 rounded-full animate-spin" />
+										<div className="w-5 h-5 border-2 border-gray-400 border-t-orange-500 rounded-full animate-spin"/>
 									) : (
-										<BiImage size={22} className='text-gray-400'/>
+										<Tooltip content="Send a photo" placement="top" classNames={{base: "before:bg-zinc-800", content: "py-2 px-3 shadow-xl text-white bg-zinc-800 rounded-lg border border-zinc-700 text-xs font-medium"}}>
+											<BiImage size={22} className='text-gray-400'/>
+										</Tooltip>
 									)}
 								</button>
 								<input type="text" value={message} onChange={(e) => setMessage(e.target.value)} placeholder='Type a message...' className='flex-1 bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500 text-sm md:text-base'
@@ -859,9 +870,8 @@ const Page = () => {
 											sendMessage()
 										}
 								}}/>
-								<button onClick={sendMessage} disabled={!message.trim()}
-									className={`cursor-pointer p-2 rounded-lg transition-all duration-300 ${message.trim() ? 'bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 shadow-lg hover:shadow-orange-500/50' : 'bg-gray-600 cursor-not-allowed opacity-50'}`}>
-									<BiSend size={18} className='text-white md:w-5 md:h-5' />
+								<button onClick={sendMessage} disabled={!message.trim() || imageUploading || isSendingMessageText} className={`cursor-pointer p-2 rounded-lg transition-all duration-300 ${message.trim() ? 'bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 shadow-lg hover:shadow-orange-500/50' : 'bg-gray-600 cursor-not-allowed opacity-50'}`}>
+									{imageUploading ? <div className="w-5 h-5 border-2 border-gray-400 border-t-orange-500 rounded-full animate-spin"/> : <BiSend size={18} className='text-white md:w-5 md:h-5' />}
 								</button>
 							</div>
 						) : (
