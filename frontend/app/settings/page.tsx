@@ -472,7 +472,7 @@ const page = () => {
 									Delete Account
 								</button>
 							</div>
-							<input type="file" accept='image/*' ref={fileInputRef} className='hidden' onChange={handleFileChange} disabled={uploading}/>
+							<input type="file" accept="image/jpeg,image/png" ref={fileInputRef} className='hidden' onChange={handleFileChange} disabled={uploading}/>
 						</div>
 					)}
 					{step === 1 && (
