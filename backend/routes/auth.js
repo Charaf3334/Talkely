@@ -403,7 +403,7 @@ authRouter.post('/upload', verifyToken, upload.single('image'), async (req, res)
 		if (!req.file)
 			return res.status(400).json({error: 'No file uploaded'})
 		if (!mimeTypes.includes(req.file.mimetype))
-			return res.status(400).json({error: 'Not a valid image'})
+			return res.status(400).json({error: 'Invalid image type. Allowed: JPEG, PNG'})
 		if (req.file.size > (5 * 1024 * 1024))
 			return res.status(400).json({error: 'Image size is way too big, max allowed size is 5mb'})
 		const fileBase64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`
