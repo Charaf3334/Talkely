@@ -172,7 +172,7 @@ const page = () => {
 						{!isVerified && (
 							<div className="flex items-center gap-2 rounded-xl border border-[#CFB159]/40 bg-[#CFB159]/10 px-2 py-1 md:px-4 md:py-2 shadow-sm mb-3">
 								<BiError size={20} className="text-[#CFB159]" />
-								<span className="text-xs md:text-sm font-medium text-[#CFB159]">
+								<span className="text-xs md:text-sm text-[#CFB159]">
 									Your account is not verified
 								</span>
 								<span className="h-3 w-px bg-[#CFB159]/60"></span>
@@ -201,14 +201,14 @@ const page = () => {
 							initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.7, delay: 0.8, ease: "easeOut"}}>
 						<Link href={'/about'} className="cursor-pointer">
 							<div className="flex text-[#f1f7ed] border border-gray-400 bg-linear-to-t from-gray-400/20 to-transparent hover:from-gray-400/30 transition-colors duration-300 rounded-2xl px-5 py-2 items-center gap-3">
-								<span className="text-md md:text-2xl">Why Talkely?</span>
-								<BiHappy size={22}/>
+								<span className="text-sm md:text-2xl">Why Talkely?</span>
+								<BiHappy className='md:text-[22px] text-[20px]'/>
 							</div>
 						</Link>
 						<Link href={'/chat'} className="cursor-pointer">
 							<div className="flex text-[#f1f7ed] rounded-2xl px-5 py-2 items-center gap-3 bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-linear shadow-lg">
-								<span className="text-md md:text-2xl font-medium">Chat now!</span>
-								<BiMessageDots size={22}/>
+								<span className="text-sm md:text-2xl">Chat now!</span>
+								<BiMessageDots className='md:text-[22px] text-[20px]'/>
 							</div>
 						</Link>
 					</motion.div>

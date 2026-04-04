@@ -32,9 +32,9 @@ const Page = () => {
 		<motion.div className="flex flex-col items-center justify-center text-center min-h-screen pt-16 px-4" initial='hidden' animate='show' variants={container}>
 			<article className="w-full max-w-4xl flex flex-col items-center gap-6 mt-10 mb-10">
 				<motion.div className='flex flex-col gap-4 w-full' variants={item}>
-					<h1 className="text-gray-300 text-3xl md:text-4xl">About Talkely:</h1>
+					<h1 className="text-gray-300 text-2xl md:text-4xl">About Talkely:</h1>
 					<div className="backdrop-blur-xl bg-white/5 w-full rounded-xl p-4 md:p-6 overflow-hidden">
-						<p className="text-[#f1f7ed] leading-7 md:leading-8 text-left text-base md:text-xl">
+						<p className="text-[#f1f7ed] leading-7 md:leading-8 text-left md:text-xl text-sm">
 						• As part of my learning journey at school, we had an assignment about creating our own 
 						{' '}<Link href={'https://github.com/Charaf3334/HTTP-Webserver'} target="_blank" className='bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-in'>HTTP Webserver</Link> {' '}
 						using pure C++98, which was my first experience with sockets and understanding how network communication works.
@@ -45,9 +45,9 @@ const Page = () => {
 					</div>
 				</motion.div>
 				<motion.div className='flex flex-col gap-4 w-full' variants={item}>
-					<h1 className='text-gray-300 text-3xl md:text-4xl'>Why I Built a Chat App:</h1>
+					<h1 className='text-gray-300 text-2xl md:text-4xl'>Why I Built a Chat App:</h1>
 					<div className='backdrop-blur-xl bg-white/5 w-full rounded-xl p-4 md:p-6 overflow-hidden'>
-						<p className="text-[#f1f7ed] leading-7 md:leading-8 text-left text-base md:text-xl">
+						<p className="text-[#f1f7ed] leading-7 md:leading-8 text-left md:text-xl text-sm">
 						• After the webserver project, I wanted to create something interactive, something that would let people communicate in real-time.
 						The idea of building a chat app naturally followed.
 						<br/> I imagined a platform where messages could flow seamlessly between users, and I realized this would be a perfect opportunity to dive deeper into networking, client-server architecture, and practical problem-solving.
@@ -55,18 +55,18 @@ const Page = () => {
 					</div>
 				</motion.div>
 				<motion.div className='flex flex-col gap-4 w-full' variants={item}>
-					<h1 className='text-gray-300 text-3xl md:text-4xl'>Technical Challenges:</h1>
+					<h1 className='text-gray-300 text-2xl md:text-4xl'>Technical Challenges:</h1>
 					<div className='backdrop-blur-xl bg-white/5 w-full rounded-xl p-4 md:p-6 overflow-hidden'>
-						<p className="text-[#f1f7ed] leading-7 md:leading-8 text-left text-base md:text-xl">
+						<p className="text-[#f1f7ed] leading-7 md:leading-8 text-left md:text-xl text-sm">
 						• Building a chat app was not easy. Handling multiple connections, ensuring messages were delivered reliably, and managing the flow of data between clients and server were all new experiences.
 						<br/> I learned how to design a protocol that could handle different scenarios, debug issues that weren&apos;t immediately obvious, and think critically about efficiency and stability in networked applications.
 						</p>
 					</div>
 				</motion.div>
 				<motion.div className='flex flex-col gap-4 w-full' variants={item}>
-					<h1 className='text-gray-300 text-3xl md:text-4xl'>Lessons Learned:</h1>
+					<h1 className='text-gray-300 text-2xl md:text-4xl'>Lessons Learned:</h1>
 					<div className='backdrop-blur-xl bg-white/5 w-full rounded-xl p-4 md:p-6 overflow-hidden'>
-						<p className="text-[#f1f7ed] leading-7 md:leading-8 text-left text-base md:text-xl">
+						<p className="text-[#f1f7ed] leading-7 md:leading-8 text-left md:text-xl text-sm">
 						• This journey taught me much more than coding. I learned to tackle complex problems by breaking them into manageable pieces and iterating until I found a solution that worked.
 						<br/> I gained a deeper understanding of networking and system design, and realized the importance of thinking critically about how systems communicate.
 						<br/> Most importantly, I discovered that pushing myself beyond my comfort zone is the fastest and most rewarding way to grow as a programmer :)

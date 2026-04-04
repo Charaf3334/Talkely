@@ -315,16 +315,4 @@ chatRouter.get('/members', verifyToken, async (req, res) => {
 	}
 })
 
-chatRouter.get('/decrypt', verifyToken, async (req, res) => {
-	const token = req.headers.authorization?.split(' ')[1]
-	const response = await checkIsAccountVerified(token, req.user.email)
-	if (!response.status)
-		return res.status(401).json({error: response.error})
-	const message = req.query.message
-	if (!message)
-		return res.status(400).json({error: 'No message is being provided as a query param'})
-	const decrypt = Decrypt(message)
-	return res.status(200).json({message: decrypt})
-})
-
 export default chatRouter

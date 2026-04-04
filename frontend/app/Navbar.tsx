@@ -142,18 +142,18 @@ const Navbar = () => {
                     </div>
                     {isDropdown && (
                         <div className="absolute top-full right-0 mt-2 w-40 bg-neutral-900 backdrop-blur-md rounded-xl shadow-lg p-2 z-50">
-                            <div className='flex justify-between items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
-                                <p className='text-neutral-200 text-sm p-2'>{user ? getName(user.username) : "User"}</p>
-                                <BiUser size={20} className='mr-3'/>
+                            <div className='flex justify-between items-center text-[13px] md:text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
+                                <p className='text-neutral-200 p-2'>{user ? getName(user.username) : "User"}</p>
+                                <BiUser className="text-[18px] md:text-[20px] mr-3"/>
                             </div>
                             <div className="h-px bg-gray-400 mt-1 mb-1"></div>
-                            <Link href={'/settings'} onClick={() => setisDropdown(false)} className='flex items-center text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
+                            <Link href={'/settings'} onClick={() => setisDropdown(false)} className='flex items-center text-[13px] md:text-sm text-neutral-200 hover:bg-white/10 hover:text-white rounded-lg'>
                                 <div className='w-full p-2'>Settings</div>
-                                <BiCog size={20} className='mr-3'/>
+                                <BiCog className="text-[18px] md:text-[20px] mr-3"/>
                             </Link>
-                            <button onClick={handleLogout} className='w-full cursor-pointer flex items-center justify-between text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white rounded-lg'>
+                            <button onClick={handleLogout} className='w-full cursor-pointer flex items-center justify-between text-[13px] md:text-sm text-neutral-200 hover:bg-[#ff3333]/30 hover:text-white rounded-lg'>
                                 <div className='p-2'>Log out</div>
-                                <BiLogOut size={20} className='mr-3'/>
+                                <BiLogOut className='text-[18px] md:text-[20px] mr-3'/>
                             </button>
                         </div>
                     )}

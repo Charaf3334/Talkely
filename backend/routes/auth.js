@@ -83,7 +83,6 @@ authRouter.get('/google/callback', async (req, res) => {
     }
     catch (error)
     {
-        console.error('Auth error:', error)
         res.redirect(`${process.env.FRONTEND_URL}/auth/error`)
     }
 })
@@ -165,7 +164,7 @@ authRouter.post('/verify-account', verifyToken, async (req, res) => {
 			return res.status(403).json({error: 'OTP expired'})
 		const isValid = await bcrypt.compare(otp, result.rows[0].otp)
 		if (!isValid)
-			return res.status(403).json({error: 'Invalid email or OTP'})
+			return res.status(403).json({error: 'Invalid OTP'})
 		await pool.query('UPDATE users SET is_verified = true, otp = NULL, otp_expires = NULL WHERE email = $1', [email])
 		res.status(200).json({result: 'Account verified successfully'})
 	}

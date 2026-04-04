@@ -1,14 +1,13 @@
 import type { Metadata } from "next"
-import { DM_Serif_Display } from "next/font/google"
 import "./globals.css"
 import Navbar from "./Navbar"
 import Background from "./Background"
 import { Toaster } from "sonner"
+import { Inter } from 'next/font/google'
 
-const dmSerif = DM_Serif_Display({
-	subsets: ['latin'],
-	weight: '400',
-	variable: '--font-dm-serif',
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
 })
 
 export const metadata: Metadata = {
@@ -24,7 +23,7 @@ export default function RootLayout({
 }: Readonly<{children: React.ReactNode}>){
   return (
     <html lang="en">
-      <body className={`${dmSerif.className}`}>
+      <body className={`${inter.className}`}>
         <div className="relative w-full h-full min-h-svh">
         <div className="absolute inset-0 -z-10">
           <Background />

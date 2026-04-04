@@ -64,6 +64,7 @@ io.on('connection', (socket) => {
 			sender_id: data.sender_id,
 			avatar_url: data.avatar_url,
 			createdAt: data.createdAt,
+			message_type: data.message_type
 		})
 	})
 	socket.on('disconnect', () => {

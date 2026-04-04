@@ -239,48 +239,27 @@ const Page = () => {
 	  	  {!sendEmail ? (
 			<>
 				<div className='text-center mb-6'>
-					<h1 className='text-3xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Create Your Account</h1>
-					<p className='text-gray-400 text-sm'>Join Talkely and start connecting</p>
+					<h1 className='md:text-3xl text-2xl font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent mb-2'>Create Your Account</h1>
+					<p className='text-gray-400 text-xs md:text-sm'>Join Talkely and start connecting</p>
 				</div>
 				<div className="flex flex-col gap-4">
 					<div>
 						<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${nameFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-							<input 
-								type="text" 
-								placeholder='Username'
-								value={username}
-								onChange={(e) => setUsername(e.target.value)}
-								onFocus={() => setNameFocused(true)}
-								onBlur={() => setNameFocused(false)}
-								className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
+							<input type="text" placeholder='Username' value={username} onChange={(e) => setUsername(e.target.value)} onFocus={() => setNameFocused(true)} onBlur={() => setNameFocused(false)} className='w-full text-sm md:text-base py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
 							<BiSolidUser size={20} className={`mx-3 transition-colors duration-300 ${nameFocused ? 'text-orange-500' : 'text-gray-500'}`}/>
 						</div>
 						{usernameError && <p className="text-sm text-[#ff3333] font-bold">* {usernameErrorMsg}</p>}
 					</div>
 					<div>
 						<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${emailFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-							<input 
-								type="email" 
-								placeholder="Email address" 
-								value={email}
-								onChange={(e) => setEmail(e.target.value)}
-								onFocus={() => setEmailFocused(true)}
-								onBlur={() => setEmailFocused(false)}
-								className='w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
+							<input type="text" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} onFocus={() => setEmailFocused(true)} onBlur={() => setEmailFocused(false)} className='w-full text-sm md:text-base py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white'/>
 							<BiLogoGmail size={20} className={`mx-3 transition-colors duration-300 ${emailFocused ? 'text-orange-500' : 'text-gray-500'}`} />
 						</div>
 						{emailError && <p className="text-sm text-[#ff3333] font-bold">* {emailErrorMsg}</p>}
 					</div>
 					<div>
 						<div className={`flex items-center border rounded-lg overflow-hidden transition-all duration-300 bg-white/5 ${passFocused ? 'border-orange-500 shadow-lg shadow-orange-500/20' : 'border-gray-700'}`}>
-							<input 
-								type={typee} 
-								placeholder="Password"
-								value={password}
-								onFocus={() => setPassFocused(true)}
-								onBlur={() => setPassFocused(false)}
-								onChange={(e) => checkPasswordStrength(e.target.value)}
-								className="w-full py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white"/>
+							<input type={typee} placeholder="Password" value={password} onFocus={() => setPassFocused(true)} onBlur={() => setPassFocused(false)} onChange={(e) => checkPasswordStrength(e.target.value)} className="w-full text-sm md:text-base py-3 px-4 outline-none placeholder:text-gray-500 bg-transparent text-white"/>
 							<div onClick={handleClick} className="cursor-pointer mx-3">
 								{typee === 'password' ? 
 									<BiShow size={20} className={`transition-colors duration-300 ${passFocused ? 'text-orange-500' : 'text-gray-500'}`} /> : 
@@ -303,11 +282,8 @@ const Page = () => {
 							</div>
 						)}
 					</div>
-					<button 
-						onClick={handleSubmit}
-						disabled={notDisable}
-						className={`py-3 rounded-lg ${!notDisable ? "bg-linear-to-r from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500" : "bg-linear-to-r from-orange-500/50 to-pink-400/50 font-semibold cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50"}  transition-colors duration-300 ease-in`}>
-						{!notDisable ? "Sign Up" : <div className="flex items-center justify-center"><div className="w-6 h-6 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
+					<button onClick={handleSubmit} disabled={notDisable} className={`py-3 text-sm md:text-base rounded-lg ${!notDisable ? "bg-linear-to-r from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500" : "bg-linear-to-r from-orange-500/50 to-pink-400/50 font-semibold cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50"}  transition-colors duration-300 ease-in`}>
+						{!notDisable ? "Sign Up" : <div className="flex items-center justify-center"><div className="md:w-6 md:h-6 w-5 h-5 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}
 					</button>
 				</div>
 				<div className="flex items-center gap-3 my-6">
@@ -315,18 +291,11 @@ const Page = () => {
 					<span className="text-gray-500 text-sm">or</span>
 					<div className="flex-1 h-px bg-gray-700"></div>
 				</div>
-				<button 
-					onClick={signupWithGoogle}
-					disabled={loading}
-					className="w-full flex items-center justify-center gap-3 py-3 rounded-lg cursor-pointer bg-white/5 border border-gray-700 hover:bg-white/10 hover:border-gray-600 transition-all duration-300 group">
+				<button onClick={signupWithGoogle} disabled={loading} className="w-full flex items-center justify-center gap-3 py-3 rounded-lg cursor-pointer bg-white/5 border border-gray-700 hover:bg-white/10 hover:border-gray-600 transition-all duration-300 group">
 					<BiLogoGoogle size={20} className="text-gray-400 group-hover:text-white transition-colors duration-300"/>
-					<span className="font-medium text-gray-300 group-hover:text-white transition-colors duration-300">Sign up with Google</span>
+					<span className="text-gray-300 text-sm md:text-base group-hover:text-white transition-colors duration-300">Sign up with Google</span>
 				</button>
-				<div className="flex items-center justify-center gap-2 mt-6 text-sm">
-					<BiShieldQuarter size={16} className="text-gray-500"/>
-					<p className="text-gray-500">Your data is secure and protected</p>
-				</div>
-				<div className="text-center mt-6 text-gray-400">
+				<div className="text-center mt-6 text-gray-400 text-sm md:text-base">
 					Already have an account? 
 					<Link href={'/login'}
 						className="ml-1 cursor-pointer font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 transition-all duration-300">
@@ -338,12 +307,12 @@ const Page = () => {
 		  :
 		  <>
 		  	<div className="flex flex-col items-center justify-center gap-5">
-				<div className='p-2 w-10 h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
-					<BiMailSend size={24} />
+				<div className='p-2 w-9 h-9 md:w-10 md:h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
+					<BiMailSend className="text-[20px] md:text-[24px]" />
 				</div>
 				<div className='flex flex-col items-center gap-2'>
-					<h1 className='text-2xl font-semibold'>Almost there!</h1>
-					<p className='text-gray-400 text-sm text-center'>In order to verify your account, We&apos;ve sent a link to <span className='font-bold'>{email}</span>.</p>
+					<h1 className='md:text-2xl text-xl font-semibold'>Almost there!</h1>
+					<p className='text-gray-400 md:text-sm text-xs text-center'>In order to verify your account, We&apos;ve sent a link to <span className='font-bold'>{email}</span>.</p>
 				</div>
 			</div>
 		  </>

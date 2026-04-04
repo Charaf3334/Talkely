@@ -330,11 +330,9 @@ const Page = () => {
 			if (res.status === 201)
 			{
 				const data = await res.json()
-				const rs = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/decrypt?message=${data.message.content}`, {headers: {Authorization: `Bearer ${token}`}})
-				const msg = await rs.json()
 				const newMessage: Message = {
 					id: data.message.id,
-					content: msg.message,
+					content: messageContent,
 					created_at: data.message.created_at,
 					username: currentUser?.username || '',
 					avatar_url: currentUser?.avatar_url || null,
@@ -343,14 +341,14 @@ const Page = () => {
 				}
 				setMessages(prev => [...prev, newMessage])
 				setConversations(prev => prev.map(conv => (
-					conv.id === selectedChat ? {...conv, last_message: msg.message, last_message_time: data.message.created_at, last_message_is_you: true} : conv
+					conv.id === selectedChat ? {...conv, last_message: messageContent, last_message_time: data.message.created_at, last_message_is_you: true} : conv
 				)))
 				if (socket)
 				{
 					socket.emit('send_message', {
 						id: data.message.id,
 						conversationId: selectedChat,
-						content: msg.message,
+						content: messageContent,
 						message_type: 'text',
 						sender: currentUser?.username,
 						senderEmail: currentUser?.email,
@@ -528,6 +526,8 @@ const Page = () => {
 			const token = localStorage.getItem('token')
 			if (!token)
 				return
+			if (!inputSearch.trim())
+				return
 			const result = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/search?username=${inputSearch}`, {headers: {Authorization: `Bearer ${token}`}})
 			const data: {users: SearchUser[]} = await result.json()
 			if (result.status === 200)
@@ -603,24 +603,25 @@ const Page = () => {
 	const formatDate = (date: string) => {
 		const formatedDate = new Date(date)
 		const today = new Date()
-		const isToday = formatedDate.getUTCFullYear() === today.getUTCFullYear() &&  formatedDate.getUTCMonth() === today.getUTCMonth() && formatedDate.getUTCDate() === today.getUTCDate()
+		const isToday = formatedDate.getFullYear() === today.getFullYear() && formatedDate.getMonth() === today.getMonth() && formatedDate.getDate() === today.getDate()
+		const yesterday = new Date()
+		yesterday.setDate(today.getDate() - 1)
+		const isYesterday = formatedDate.getFullYear() === yesterday.getFullYear() && formatedDate.getMonth() === yesterday.getMonth() && formatedDate.getDate() === yesterday.getDate()
+		const timePart = formatedDate.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: true})
 		if (isToday)
-		{
-			const d = formatedDate.toLocaleDateString([], {hour: '2-digit', minute: '2-digit'}).split(',')[1]
-			return d
-		}
+			return timePart
+		else if (isYesterday)
+			return `Yesterday at ${timePart}`
 		else
 		{
 			const d = date.split('T')[0]
 			const datePart = d.replaceAll('-', '/')
-			const timePart = formatedDate.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: true})
 			const [year, month, day] = datePart.split("/")
-			const newFormated = `${day}/${month}/${year.slice(2)} ${timePart}`
-			return newFormated
+			return `${day}/${month}/${year.slice(2)} ${timePart}`
 		}
 	}
-	
 
+	
 	return (
 		<motion.div className='flex h-screen pt-16 overflow-hidden bg-transparent'>
 		{!tokenChecked ? (
@@ -634,12 +635,12 @@ const Page = () => {
 					<div className="flex items-center justify-between gap-2">
 						<div className='flex-1 flex items-center bg-white/5 border border-gray-700 rounded-lg px-3 py-2 relative'>
 							<input type="text" value={inputSearch} onChange={(e) => setInputSearch(e.target.value)} onFocus={() => setClickedInput(true)} onBlur={() => setClickedInput(false)}
-								placeholder='Find people to chat...' className='w-full bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500 px-1'/>
+								placeholder='Find people to chat...' className='w-full bg-transparent outline-none text-[#f1f7ed] placeholder:text-gray-500 px-1 md:text-base text-sm'/>
 							<BiSearch size={20} className='text-gray-500'/>
 							{(clickedInput && inputSearch) && (
 								search.length > 0 ? (
 									<div className="absolute top-full z-10 left-0 mt-2 w-full bg-[#030717] border border-gray-700 rounded-2xl shadow-lg text-white max-h-64 overflow-y-auto">
-										<ul className="">
+										<ul>
 											{search.map((user, i) => (
 												<div key={i} onMouseDown={() => handleNewChat('dm', user.email)} className="flex justify-center items-center hover:bg-white/10 px-2 py-3 gap-x-3 hover:rounded-2xl cursor-pointer">
 													{!errorSearchAvatar[user.username] && user.avatar_url 
@@ -664,8 +665,8 @@ const Page = () => {
 															</>
 													)}
 													<div className="w-full flex flex-col justify-center ml-2">
-														<li className="">{user.username}</li>
-														<span className="text-[11px] font-light text-white/40">@{user.username}</span>
+														<li className="md:text-base text-sm">{user.username}</li>
+														<span className="text-[10px] md:text-[11px] font-light text-white/40">@{user.username}</span>
 													</div>
 												</div>
 											))}
@@ -675,7 +676,7 @@ const Page = () => {
 								: (
 									<div className="absolute z-10 top-full left-0 mt-2 w-full bg-[#030717] border border-gray-700 rounded-2xl shadow-lg text-white">
 										<div className="text-center flex items-center justify-center">
-											<p className="p-2">No user found</p>
+											<p className="p-2 md:text-base text-sm">No user found</p>
 											<BiSad size={20} />
 										</div>
 									</div>
@@ -691,8 +692,8 @@ const Page = () => {
 					</>
 				) : conversations.length === 0 ? (
 					<div className="text-center p-8 text-gray-400">
-						<p className="text-lg">No conversations yet</p>
-						<p className="text-sm mt-2">Start a new chat to begin messaging</p>
+						<p className="text-sm md:text-lg">No conversations yet</p>
+						<p className="text-xs md:text-sm mt-2">Start a new chat to begin messaging</p>
 					</div>
 				) : (
 					conversations.map((conv) => (
@@ -700,21 +701,21 @@ const Page = () => {
 							className={`p-4 cursor-pointer transition-all duration-300 border-b border-[#f1f7ed]/10 hover:bg-white/5 ${selectedChat === conv.id ? 'bg-white/10 border-l-4 border-l-orange-500' : ''}`}>
 							<div className='flex items-center gap-3'>
 								<div className='relative'>
-									<div className='w-12 h-12 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold text-lg shadow-lg'>
-										{!errorConvAvatars[conv.id] && conv.other_avatar ? <img src={conv.other_avatar} onError={() => handleConvAvatarError(conv.id)} className="w-12 h-12 rounded-full object-cover"/> : getAvatarText(conv.other_username)}
+									<div className='w-10 h-10 md:w-12 md:h-12 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold text-lg shadow-lg'>
+										{!errorConvAvatars[conv.id] && conv.other_avatar ? <img src={conv.other_avatar} onError={() => handleConvAvatarError(conv.id)} className="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover"/> : getAvatarText(conv.other_username)}
 									</div>
-									<div className={`w-3 h-3 ${conv.other_is_online ? 'bg-green-500' : 'bg-gray-500'} border-2 rounded-full absolute top-9 right-0`}></div>
+									<div className={`w-3 h-3 ${conv.other_is_online ? 'bg-green-500' : 'bg-gray-500'} border-2 rounded-full absolute md:top-9 md:right-0 right-0 top-8`}></div>
 								</div>
 								<div className='flex-1 min-w-0'>
 									<div className='flex justify-between items-center mb-1'>
-										<h3 className='text-[#f1f7ed] font-semibold truncate'>
+										<h3 className='text-[#f1f7ed] text-sm md:text-base font-semibold truncate'>
 											{conv.other_is_deleted ? 'Deleted Account' : conv.other_username}
 										</h3>
-										<span className='text-xs text-gray-500'>
+										<span className='md:text-xs text-[10px] text-gray-500'>
 											{conv.last_message_time ? formatDate(conv.last_message_time) : ''}
 										</span>
 									</div>
-									<p className='text-sm text-gray-400 truncate'>
+									<p className='text-xs md:text-sm text-gray-400 truncate'>
 										{conv.last_message ? (conv.last_message_is_you ? `You: ${conv.last_message}` : `${conv.other_is_deleted ? 'Deleted Account' : conv.other_username}: ${conv.last_message}`) : 'No messages yet'}
 									</p>
 								</div>
@@ -731,25 +732,25 @@ const Page = () => {
 					<div className='p-[14.5px] border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between relative z-10'>
 						<div className='flex items-center gap-3'>
 							<button onClick={handleCloseChat} className='md:hidden p-2 hover:bg-white/5 rounded-lg transition-colors duration-300'>
-								<BiArrowBack size={24} className='text-gray-400' />
+								<BiArrowBack size={20} className='text-gray-400 cursor-pointer' />
 							</button>
 							<div className='relative'>
 								{!errorConvoAvatar && convoAvatarUrl  ? (
-									<div className="w-10 h-10 rounded-full">
+									<div className="w-9 h-9 md:w-10 md:h-10 rounded-full">
 										<img src={convoAvatarUrl } onError={handleConvoAvatarError} alt="" className="w-full h-full object-cover rounded-full" />
 									</div>
 								) : (
-									<div className='w-10 h-10 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold shadow-lg'>
+									<div className='w-9 h-9 md:w-10 md:h-10 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold shadow-lg'>
 										{getAvatarText(convoTitle)}
 									</div>
 								)}
-								<div className={`w-3 h-3 ${isOtherOnline ? 'bg-green-500' : 'bg-gray-500'} border-2 rounded-full absolute top-8 right-0.5`}></div>
+								<div className={`w-3 h-3 ${isOtherOnline ? 'bg-green-500' : 'bg-gray-500'} border-2 rounded-full absolute md:top-8 md:right-0.5 right-0.5 top-7`}></div>
 							</div>
 							<div>
-								<h2 className='text-[#f1f7ed] font-semibold text-lg'>
+								<h2 className='text-[#f1f7ed] font-semibold md:text-base text-sm'>
 									{convoTitle}
 								</h2>
-								<p className='text-xs text-gray-400'>{isOtherDeleted ? 'Account deleted' : isOtherOnline ? 'Online' : 'Offline'}</p>
+								<p className='md:text-xs text-[10px] text-gray-400'>{isOtherDeleted ? 'Account deleted' : isOtherOnline ? 'Online' : 'Offline'}</p>
 							</div>
 						</div>
 						<div className="relative">
@@ -758,14 +759,14 @@ const Page = () => {
 							</button>
 							{dropdown && (
 								<div className="absolute top-full p-2 right-0 mt-2 w-48 bg-neutral-900 backdrop-blur-md rounded-xl shadow-xl overflow-hidden z-50">
-									<div onClick={handleCloseChat} className='cursor-pointer rounded-xl flex items-center justify-between text-sm text-neutral-200 hover:bg-white/10 hover:text-white transition-colors p-2'>
+									<div onClick={handleCloseChat} className='cursor-pointer rounded-xl flex items-center justify-between text-[13px] md:text-sm text-neutral-200 hover:bg-white/10 hover:text-white transition-colors p-2'>
 										<span>Close chat</span>
-										<BiMessageAltX size={20} />
+										<BiMessageAltX className="text-[18px] md:text-[20px]" />
 									</div>
 									{!deleteConfirm ? (
-										<div onClick={() => setDeleteConfirm(true)} className='cursor-pointer rounded-xl flex items-center justify-between text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors p-2 mt-1'>
+										<div onClick={() => setDeleteConfirm(true)} className='cursor-pointer rounded-xl flex items-center justify-between text-[13px] md:text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors p-2 mt-1'>
 											<span>Delete chat</span>
-											<BiSolidTrash size={18} />
+											<BiSolidTrash className="text-[18px] md:text-[20px]" />
 										</div>
 									) : (
 										<div className="mt-1 p-2 rounded-xl bg-red-500/10 border border-red-500/20">
@@ -806,16 +807,15 @@ const Page = () => {
 											<div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'} animate-fadeIn relative`}>
 												{!isImage && (
 													<div className={`max-w-[150px] ${isMine ? "mr-4" : "ml-4"} md:max-w-md ${isMine ? 'bg-linear-to-r from-orange-500 to-pink-400' : 'bg-white/10 backdrop-blur-md border border-white/5'} rounded-t-2xl ${isMine ? "rounded-bl-2xl" : "rounded-br-2xl"} px-4 py-2 shadow-lg`}>
-														{!isMine && <p className='text-xs text-white/50 mb-1 font-medium'>{msg.is_deleted ? 'Deleted Account' : msg.username}</p>}
-														<p className='text-[#f1f7ed] wrap-break-word'>{msg.content}</p>
-														<p className='text-xs text-white/50 mt-1 text-right opacity-75'>{formatDate(msg.created_at)}</p>
+														{!isMine && <p className='text-[10px] md:text-xs text-white/50 mb-1 font-medium'>{msg.is_deleted ? 'Deleted Account' : msg.username}</p>}
+														<p className='text-[#f1f7ed] wrap-break-word text-sm md:text-base'>{msg.content}</p>
+														<p className='text-[10px] md:text-xs text-white/50 mt-1 text-right opacity-75'>{formatDate(msg.created_at)}</p>
 													</div>
 												)}
 												{isImage && (
 													<div className={`${isMine ? "mr-4" : "ml-4"} flex flex-col gap-1`}>
-														<img src={msg.content} alt="" className="max-w-[200px] md:max-w-sm rounded-xl cursor-pointer shadow-lg"
-															onClick={() => setShowImageMessage(msg.content)}/>
-														<p className={`text-xs text-white/50 opacity-75 text-right ${isMine ? 'mr-4' : ''}`}>{formatDate(msg.created_at)}</p>
+														<img src={msg.content} alt="" className="max-w-[200px] md:max-w-sm rounded-xl cursor-pointer shadow-lg" onClick={() => setShowImageMessage(msg.content)}/>
+														<p className={`text-[10px] md:text-xs text-white/50 opacity-75 text-right ${isMine ? 'mr-4' : ''}`}>{formatDate(msg.created_at)}</p>
 													</div>
 												)}
 												<div className="w-7 h-7 bg-linear-to-r from-orange-500 to-pink-400 absolute bottom-0 rounded-full">
@@ -891,7 +891,7 @@ const Page = () => {
 								<BiSearch size={48} className='text-white' />
 							</div>
 							<h3 className='text-2xl text-[#f1f7ed] font-bold mb-2'>Select a conversation</h3>
-							<p className='text-gray-400'>Choose a chat from the sidebar to start messaging</p>
+							<p className='text-gray-400'>Choose a chat from the sidebar to start messaging!</p>
 						</div>
 					</div>
 				)}
