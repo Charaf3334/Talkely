@@ -60,7 +60,6 @@ io.on('connection', (socket) => {
 			conversationId: data.conversationId,
 			content: data.content,
 			sender: data.sender,
-			senderEmail: data.senderEmail,
 			sender_id: data.sender_id,
 			avatar_url: data.avatar_url,
 			createdAt: data.createdAt,

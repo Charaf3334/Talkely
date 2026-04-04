@@ -186,19 +186,22 @@ chatRouter.post('/conversations/dm', verifyToken, async (req, res) => {
 			return res.status(401).json({error: response.error})
 		if (!req.body)
 			return res.status(400).json({error: 'No body is provided'})
-		let {otherUserEmail} = req.body
-		if (!otherUserEmail)
-			return res.status(400).json({error: 'Other user email is required'})
-		if (typeof(otherUserEmail) !== 'string')
+		let {otherUsername} = req.body
+		if (!otherUsername)
+			return res.status(400).json({error: 'Other user username is required'})
+		if (typeof(otherUsername) !== 'string')
 			return res.status(400).json({error: 'Invalid data type'})
-		otherUserEmail = otherUserEmail.trim()
-		if (otherUserEmail === email)
+		otherUsername = otherUsername.trim()
+		const currentUserResult = await pool.query('SELECT id, username FROM users WHERE email = $1', [email])
+		if (currentUserResult.rows.length === 0)
+			return res.status(400).json({error: 'Invalid email'})
+		const currentUser = currentUserResult.rows[0]
+		if (otherUsername === currentUser.username)
 			return res.status(400).json({error: 'Cannot create DM with yourself'})
-		const result = await pool.query('SELECT id, email, username FROM users WHERE email = $1 OR email = $2', [email, otherUserEmail])
-		if (result.rows.length !== 2)
-			return res.status(404).json({error: 'One or both users not found'})
-		const currentUser = result.rows.find(user => user.email === email)
-		const otherUser = result.rows.find(user => user.email === otherUserEmail)
+		const otherUserResult = await pool.query('SELECT id, username FROM users WHERE username = $1 AND is_deleted = FALSE', [otherUsername])
+		if (otherUserResult.rows.length === 0)
+			return res.status(404).json({error: 'User not found'})
+		const otherUser = otherUserResult.rows[0]
 		const existingDM = await pool.query(`
 			SELECT c.id FROM conversations AS c
 			JOIN conversation_members AS cm1 ON c.id = cm1.conversation_id
@@ -260,13 +263,13 @@ chatRouter.get('/search', verifyToken, async (req, res) => {
 		if (!username)
 			return res.status(400).json({error: 'No username is provided'})
 		const users = []
-		const result = await pool.query(`SELECT username, avatar_url, email, is_verified, CASE WHEN last_seen_at > NOW() - INTERVAL '2 minutes' THEN true ELSE false END AS is_online FROM users WHERE username ILIKE $1 AND is_deleted = FALSE`, [`%${username}%`])
+		const result = await pool.query(`SELECT username, avatar_url, is_verified, CASE WHEN last_seen_at > NOW() - INTERVAL '2 minutes' THEN true ELSE false END AS is_online FROM users WHERE username ILIKE $1 AND is_deleted = FALSE`, [`%${username}%`])
 		const rows = result.rows
 		if (rows.length === 0)
 			return res.status(404).json({error: 'No users found'})
 		rows.forEach((row) => {
 			if (row.is_verified)
-				users.push({username: row.username, avatar_url: row.avatar_url, email: row.email, is_online: row.is_online, is_verified: row.is_verified})
+				users.push({username: row.username, avatar_url: row.avatar_url, is_online: row.is_online, is_verified: row.is_verified})
 		})
 		return res.status(200).json({users: users})
 	}
@@ -290,16 +293,17 @@ chatRouter.get('/members', verifyToken, async (req, res) => {
 		const result = await pool.query('SELECT * FROM conversation_members WHERE conversation_id = $1', [convID])
 		if (result.rows.length === 0)
 			return res.status(404).json({error: 'No conversation found with this id'})
-		let emails = []
-		const checker = await pool.query('SELECT email FROM users WHERE id IN ($1, $2)', [result.rows[0].user_id, result.rows[1].user_id])
-		checker.rows.forEach(row => emails.push(row.email))
-		if (!emails.includes(email))
+		const userResult = await pool.query('SELECT id FROM users WHERE email = $1', [email])
+		if (userResult.rows.length === 0)
+			return res.status(400).json({error: 'Invalid email'})
+		const userID = userResult.rows[0].id
+		const memberIDs = result.rows.map(row => row.user_id)
+		if (!memberIDs.includes(userID))
 			return res.status(403).json({error: 'You are not allowed to see members of this conversation.'})
 		const members = await pool.query(`
 			SELECT 
 			CASE WHEN is_deleted THEN 'Deleted Account' ELSE username END AS username,
 			CASE WHEN is_deleted THEN NULL ELSE avatar_url END AS avatar_url,
-			email,
 			is_deleted,
 			CASE 
 				WHEN is_deleted THEN false

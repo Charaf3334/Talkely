@@ -40,7 +40,6 @@ interface SearchUser
 {
 	username: string,
 	avatar_url: string | null
-	email?: string
 	is_online: boolean
 	is_verified?: boolean
 	is_deleted?: boolean
@@ -129,7 +128,7 @@ const Page = () => {
 		if (!socket)
 			return
 		const handleNewMessage = (data: any) => {
-			const isMine = data.senderEmail === currentUser?.email
+			const isMine = data.sender === currentUser?.username
 			setConversations(prev => {
 				const updated = prev.map(conv => conv.id === data.conversationId ? {
 					...conv,
@@ -351,7 +350,6 @@ const Page = () => {
 						content: messageContent,
 						message_type: 'text',
 						sender: currentUser?.username,
-						senderEmail: currentUser?.email,
 						sender_id: currentUser?.id,
 						avatar_url: currentUser?.avatar_url,
 						createdAt: data.message.created_at
@@ -436,7 +434,6 @@ const Page = () => {
 						content: url,
 						message_type: 'image',
 						sender: currentUser?.username,
-						senderEmail: currentUser?.email,
 						sender_id: currentUser?.id,
 						avatar_url: currentUser?.avatar_url,
 						createdAt: data.message.created_at
@@ -543,7 +540,7 @@ const Page = () => {
 		return () => clearTimeout(id)
 	}, [inputSearch])
 
-	const handleNewChat = async (type: string, email?: string) => {
+	const handleNewChat = async (type: string, username?: string) => {
 		const token = localStorage.getItem('token')
 		if (!token)
 			return
@@ -555,7 +552,7 @@ const Page = () => {
 					Authorization: `Bearer ${token}`,
 					'Content-Type': 'application/json'
 				},
-				body: JSON.stringify({otherUserEmail: email})
+				body: JSON.stringify({otherUsername: username})
 			})
 			const data = await result.json()
 			if (result.status === 201)
@@ -642,7 +639,7 @@ const Page = () => {
 									<div className="absolute top-full z-10 left-0 mt-2 w-full bg-[#030717] border border-gray-700 rounded-2xl shadow-lg text-white max-h-64 overflow-y-auto">
 										<ul>
 											{search.map((user, i) => (
-												<div key={i} onMouseDown={() => handleNewChat('dm', user.email)} className="flex justify-center items-center hover:bg-white/10 px-2 py-3 gap-x-3 hover:rounded-2xl cursor-pointer">
+												<div key={i} onMouseDown={() => handleNewChat('dm', user.username)} className="flex justify-center items-center hover:bg-white/10 px-2 py-3 gap-x-3 hover:rounded-2xl cursor-pointer">
 													{!errorSearchAvatar[user.username] && user.avatar_url 
 														? (
 															<>
@@ -698,7 +695,7 @@ const Page = () => {
 				) : (
 					conversations.map((conv) => (
 						<div key={conv.id} onClick={() => handleChangingConversation(conv.id)}
-							className={`p-4 cursor-pointer transition-all duration-300 border-b border-[#f1f7ed]/10 hover:bg-white/5 ${selectedChat === conv.id ? 'bg-white/10 border-l-4 border-l-orange-500' : ''}`}>
+							className={`p-4 cursor-pointer transition-all duration-300 border-b border-[#f1f7ed]/10 ${selectedChat === conv.id ? '' : 'hover:bg-white/5'} ${selectedChat === conv.id ? 'bg-white/10 border-l-4 border-l-orange-500' : ''}`}>
 							<div className='flex items-center gap-3'>
 								<div className='relative'>
 									<div className='w-10 h-10 md:w-12 md:h-12 rounded-full bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center text-white font-bold text-lg shadow-lg'>
@@ -729,7 +726,7 @@ const Page = () => {
 				{selectedChat 
 				? (
 				<>
-					<div className='p-[14.5px] border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between relative z-10'>
+					<div className='p-[17px] border-b border-[#f1f7ed]/20 backdrop-blur-md flex items-center justify-between relative z-10'>
 						<div className='flex items-center gap-3'>
 							<button onClick={handleCloseChat} className='md:hidden p-2 hover:bg-white/5 rounded-lg transition-colors duration-300'>
 								<BiArrowBack size={20} className='text-gray-400 cursor-pointer' />
