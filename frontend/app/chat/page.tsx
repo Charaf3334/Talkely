@@ -341,6 +341,17 @@ const Page = () => {
 		if (!token)
 			return
 		const messageContent = message.trim()
+		if (messageContent.length >= 500)
+		{
+			toast.error('Your message is too long, make it shorter', {
+				style: {
+					background: 'red',
+					color: 'white',
+					border: 'none'
+				}
+			})
+			return
+		}
 		setMessage('')
 		setIsSendingMessageText(true)
 		try
@@ -470,6 +481,9 @@ const Page = () => {
 						createdAt: data.message.created_at
 					})
 				}
+				setTimeout(() => {
+        			messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    			}, 50)
 			}
 		}
 		catch (error)
@@ -532,8 +546,7 @@ const Page = () => {
 		setIsOtherDeleted(false)
 		setMessages([])
 		setMessagesLoading(true)
-		await loadMessages(conv_id)
-		await loadConversationDetails(conv_id)
+		await Promise.all([loadMessages(conv_id), loadConversationDetails(conv_id)])
 		setMessagesLoading(false)
 		setTimeout(() => {
 			messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})
@@ -931,7 +944,7 @@ const Page = () => {
 													</div>
 												) : (
 													<div className="flex flex-col gap-1">
-														<img src={msg.content} alt="" className="max-w-[160px] sm:max-w-[200px] md:max-w-sm rounded-xl cursor-pointer shadow-lg" onClick={() => setShowImageMessage(msg.content)}/>
+														<img src={msg.content} onLoad={() => messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})} alt="" className="max-w-[160px] sm:max-w-[200px] md:max-w-sm rounded-xl cursor-pointer shadow-lg" onClick={() => setShowImageMessage(msg.content)}/>
 														<p className={`text-[10px] md:text-xs text-white/50 opacity-75 ${isMine ? 'text-right' : 'text-left'}`}>
 															{formatDate(msg.created_at)}
 														</p>

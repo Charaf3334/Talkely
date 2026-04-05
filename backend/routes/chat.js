@@ -136,6 +136,8 @@ chatRouter.post('/messages', verifyToken, async (req, res) => {
 		content = content.trim()
 		if (!content)
 			return res.status(400).json({error: 'Message cannot be empty'})
+		if (content.length >= 500)
+			return res.status(413).json({error: 'Message is too long, make it shorter'})
 		let result = await pool.query('SELECT id FROM users WHERE email = $1', [email])
 		if (result.rows.length === 0)
 			return res.status(400).json({error: 'Invalid email'})
