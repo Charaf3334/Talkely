@@ -36,3 +36,9 @@ body {
 	scrollbar-color: #f97316 rgba(255, 255, 255, 0.05);
 	scrollbar-width: thin;
 }
+
+@keyframes blink {
+	0%   { opacity: 0; }
+	50%  { opacity: 1; }
+	100% { opacity: 0; }
+}
