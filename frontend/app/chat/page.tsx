@@ -125,7 +125,7 @@ const Page = () => {
 
 	useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})
-	}, [messages])
+	}, [messages, isOtherTyping])
 
 	useEffect(() => {
 		if (!socket)
