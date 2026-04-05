@@ -23,7 +23,8 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 		const conversations = await pool.query(`
 			SELECT 
 			c.id, c.type, c.title, c.created_at,
-			m.content AS last_message, m.created_at AS last_message_time,
+			m.content AS last_message,
+			m.created_at AS last_message_time,
 			m.sender_id AS last_message_sender_id,
 			m.message_type AS last_message_type,
 			CASE WHEN u.is_deleted THEN 'Deleted Account' ELSE u.username END AS other_username,
@@ -36,8 +37,18 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 			END AS other_is_online
 			FROM conversations c
 			JOIN conversation_members cm ON c.id = cm.conversation_id
-			LEFT JOIN conversation_last_message clm ON c.id = clm.conversation_id
-			LEFT JOIN messages m ON clm.message_id = m.id
+			LEFT JOIN LATERAL (
+				SELECT m2.id, m2.content, m2.created_at, m2.sender_id, m2.message_type
+				FROM messages m2
+				WHERE m2.conversation_id = c.id
+				AND m2.is_deleted = FALSE
+				AND NOT EXISTS (
+					SELECT 1 FROM message_deletions md
+					WHERE md.message_id = m2.id AND md.user_id = $1
+				)
+				ORDER BY m2.created_at DESC
+				LIMIT 1
+			) m ON true
 			LEFT JOIN conversation_members cm2 ON c.id = cm2.conversation_id AND cm2.user_id != $1
 			LEFT JOIN users u ON cm2.user_id = u.id
 			WHERE cm.user_id = $1 AND cm.is_hidden = FALSE
@@ -84,7 +95,12 @@ chatRouter.get('/conversations/:conversationID/messages', verifyToken, async (re
 			FROM messages AS m
 			JOIN users u ON m.sender_id = u.id
 			WHERE m.conversation_id = $1
-			ORDER BY m.created_at ASC`, [convID])
+			AND m.is_deleted = FALSE
+			AND NOT EXISTS (
+				SELECT 1 FROM message_deletions md
+				WHERE md.message_id = m.id AND md.user_id = $2
+			)
+			ORDER BY m.created_at ASC`, [convID, userID])
 		for (let i = 0; i < messages.rows.length; i++)
 		{
 			if (messages.rows[i].message_type === 'text')
@@ -318,5 +334,52 @@ chatRouter.get('/members', verifyToken, async (req, res) => {
 		return res.status(500).json({error: 'Failed to fetch conversation members'})
 	}
 })
+
+chatRouter.delete('/messages/:messageId', verifyToken, async (req, res) => {
+    try
+    {
+        const email = req.user.email
+        const token = req.headers.authorization?.split(' ')[1]
+        const response = await checkIsAccountVerified(token, email)
+        if (!response.status)
+            return res.status(401).json({error: response.error})
+        const messageId = req.params.messageId
+        if (!messageId)
+            return res.status(400).json({error: 'Message ID is required'})
+        const userResult = await pool.query('SELECT id FROM users WHERE email = $1', [email])
+        if (userResult.rows.length === 0)
+            return res.status(400).json({error: 'Invalid email'})
+        const userID = userResult.rows[0].id
+        const msgResult = await pool.query('SELECT * FROM messages WHERE id = $1 AND is_deleted = FALSE', [messageId])
+        if (msgResult.rows.length === 0)
+            return res.status(404).json({error: 'Message not found'})
+        const msg = msgResult.rows[0]
+        const memberCheck = await pool.query('SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2', [msg.conversation_id, userID])
+        if (memberCheck.rows.length === 0)
+            return res.status(403).json({error: 'Not authorized to delete this message'})
+        if (msg.sender_id === userID)
+            await pool.query('UPDATE messages SET is_deleted = TRUE WHERE id = $1', [messageId])
+        else
+            await pool.query('INSERT INTO message_deletions(message_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [messageId, userID])
+        const lastMsgResult = await pool.query('SELECT message_id FROM conversation_last_message WHERE conversation_id = $1', [msg.conversation_id])
+        if (lastMsgResult.rows.length > 0 && lastMsgResult.rows[0].message_id == messageId)
+        {
+            if (msg.sender_id === userID)
+            {
+                const prevMsg = await pool.query(`SELECT id FROM messages WHERE conversation_id = $1 AND is_deleted = FALSE AND id != $2 ORDER BY created_at DESC LIMIT 1`, [msg.conversation_id, messageId])
+                if (prevMsg.rows.length > 0)
+                    await pool.query('UPDATE conversation_last_message SET message_id = $1, updated_at = NOW() WHERE conversation_id = $2', [prevMsg.rows[0].id, msg.conversation_id])
+                else
+                    await pool.query('UPDATE conversation_last_message SET message_id = NULL, updated_at = NOW() WHERE conversation_id = $1', [msg.conversation_id])
+            }
+        }
+        return res.status(200).json({message: 'Message deleted', type: msg.sender_id === userID ? 'global' : 'local'})
+    }
+    catch (error)
+    {
+        return res.status(500).json({error: 'Failed to delete message'})
+    }
+})
+
 
 export default chatRouter

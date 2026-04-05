@@ -66,6 +66,26 @@ io.on('connection', (socket) => {
 			message_type: data.message_type
 		})
 	})
+	socket.on('delete_message', (data) => {
+		socket.to(`conversation_${data.conversationId}`).emit('delete_message', {
+			messageId: data.messageId,
+			conversationId: data.conversationId,
+			lastMessage: data.lastMessage,
+			lastMessageTime: data.lastMessageTime,
+			lastMessageSenderId: data.lastMessageSenderId
+		})
+	})
+	socket.on('typing', (data) => {
+		socket.to(`conversation_${data.conversationId}`).emit('typing', {
+			conversationId: data.conversationId,
+			username: data.username
+		})
+	})
+	socket.on('stop_typing', (data) => {
+		socket.to(`conversation_${data.conversationId}`).emit('stop_typing', {
+			conversationId: data.conversationId
+		})
+	})
 	socket.on('disconnect', () => {
 		if (socket.userID) 
 		{
