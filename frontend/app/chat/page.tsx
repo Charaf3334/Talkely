@@ -122,6 +122,13 @@ const Page = () => {
 	const [clickedMessageOptions, setClickedMessageOptions] = useState<number | null>(null)
 	const [isOtherTyping, setIsOtherTyping] = useState<boolean>(false)
 	const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+	
+	useEffect(() => {
+		return () => {
+			if (selectedChat && socket)
+				socket.emit('stop_typing', {conversationId: selectedChat})
+		}
+	}, [socket, selectedChat])
 
 	useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({behavior: 'smooth'})
@@ -132,6 +139,7 @@ const Page = () => {
 			return
 		const handleNewMessage = (data: any) => {
 			const isMine = data.sender === currentUser?.username
+			const isThisDevice = data.senderSocketId === socket?.id
 			setConversations(prev => {
 				const updated = prev.map(conv => conv.id === data.conversationId ? {
 					...conv,
@@ -142,7 +150,7 @@ const Page = () => {
 				return [...updated].sort((a, b) => new Date(b.last_message_time || 0).getTime() - new Date(a.last_message_time || 0).getTime())
 			})
 			setMessages(prev => {
-				if (data.conversationId !== selectedChat || isMine) 
+				if (data.conversationId !== selectedChat || isThisDevice) 
 					return prev
 				return [...prev, {
 					id: data.id,
@@ -170,11 +178,11 @@ const Page = () => {
 			}))
 		}
 		const handleTyping = (data: any) => {
-			if (data.conversationId === selectedChat)
+			if (data.conversationId === selectedChat && data.username !== currentUser?.username)
 				setIsOtherTyping(true)
 		}
 		const handleStopTyping = (data: any) => {
-			if (data.conversationId === selectedChat)
+			if (data.conversationId === selectedChat && data.username !== currentUser?.username)
 				setIsOtherTyping(false)
 		}
 		socket.on('new_message', handleNewMessage)
@@ -537,9 +545,14 @@ const Page = () => {
 		if (socket)
 		{
 			if (selectedChat)
+			{
 				socket.emit('leave_conversation', selectedChat)
+				socket.emit('stop_typing', {conversationId: selectedChat})
+			}
 			socket.emit('join_conversation', conv_id)
 		}
+		setIsOtherTyping(false)
+		setMessage('')
 		setSelectedChat(conv_id)
 		setDropDown(false)
 		setDeleteConfirm(false)

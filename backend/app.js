@@ -11,7 +11,11 @@ dotenv.config()
 
 const app = express()
 const server = http.createServer(app)
-const io = new Server(server, {
+const connectedUsers = new Map()
+const typingTimers = new Map()
+const PORT = process.env.PORT
+const HOSTNAME = process.env.HOSTNAME
+const socketServer = new Server(server, {
 	cors: {
 		origin: process.env.FRONTEND_URL,
 		methods: ['GET', 'POST'],
@@ -19,16 +23,13 @@ const io = new Server(server, {
 	}
 })
 
-const connectedUsers = new Map()
-const PORT = process.env.PORT
-const HOSTNAME = process.env.HOSTNAME
 app.use(cors({
 	origin: process.env.FRONTEND_URL,
 	credentials: true
 }))
 app.use(express.json())
 
-io.on('connection', (socket) => {
+socketServer.on('connection', (socket) => {
 	console.log(`User connected: ${socket.id}`)
 	socket.on('authenticate', (token) => {
 		try 
@@ -36,26 +37,21 @@ io.on('connection', (socket) => {
 			const decoded = jwt.verify(token, process.env.JWT_SECRET)
 			socket.userID = decoded.email
 			connectedUsers.set(decoded.email, socket.id)
-			console.log(`User authenticated: ${decoded.email}`)
 			socket.emit('authenticated', {success: true})
 		} 
 		catch (error) 
 		{
-			console.error('Authentication error:', error)
 			socket.emit('authenticated', {success: false, error: 'Invalid token'})
 		}
 	})
 	socket.on('join_conversation', (conversationID) => {
 		socket.join(`conversation_${conversationID}`)
-		console.log(`User ${socket.userID} joined conversation ${conversationID}`)
 	})
 	socket.on('leave_conversation', (conversationID) => {
 		socket.leave(`conversation_${conversationID}`)
-		console.log(`User ${socket.userID} left conversation ${conversationID}`)
 	})
 	socket.on('send_message', (data) => {
-		console.log('Broadcasting message:', data)
-		io.to(`conversation_${data.conversationId}`).emit('new_message', {
+		socketServer.to(`conversation_${data.conversationId}`).emit('new_message', {
 			id: data.id,
 			conversationId: data.conversationId,
 			content: data.content,
@@ -63,7 +59,8 @@ io.on('connection', (socket) => {
 			sender_id: data.sender_id,
 			avatar_url: data.avatar_url,
 			createdAt: data.createdAt,
-			message_type: data.message_type
+			message_type: data.message_type,
+			senderSocketId: socket.id
 		})
 	})
 	socket.on('delete_message', (data) => {
@@ -80,17 +77,41 @@ io.on('connection', (socket) => {
 			conversationId: data.conversationId,
 			username: data.username
 		})
+		const key = `${socket.id}_${data.conversationId}`
+		if (typingTimers.has(key)) 
+			clearTimeout(typingTimers.get(key))
+		typingTimers.set(key, setTimeout(() => {
+			socket.to(`conversation_${data.conversationId}`).emit('stop_typing', {
+				conversationId: data.conversationId
+			})
+			typingTimers.delete(key)
+		}, 3000))
 	})
 	socket.on('stop_typing', (data) => {
+		const key = `${socket.id}_${data.conversationId}`
+		if (typingTimers.has(key)) 
+		{
+			clearTimeout(typingTimers.get(key))
+			typingTimers.delete(key)
+		}
 		socket.to(`conversation_${data.conversationId}`).emit('stop_typing', {
 			conversationId: data.conversationId
 		})
 	})
 	socket.on('disconnect', () => {
+		for (const [key, timer] of typingTimers.entries())
+		{
+			if (key.startsWith(socket.id)) 
+			{
+				clearTimeout(timer)
+				typingTimers.delete(key)
+				const conversationId = key.split('_')[1]
+				socket.to(`conversation_${conversationId}`).emit('stop_typing', {conversationId})
+			}
+		}
 		if (socket.userID) 
 		{
 			connectedUsers.delete(socket.userID)
-			console.log('User disconnected:', socket.userID)
 		}
 	})
 })	
