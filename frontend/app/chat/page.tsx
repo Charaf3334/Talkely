@@ -997,9 +997,9 @@ const Page = () => {
 								<div className="flex items-end gap-1.5 px-4 pb-1 ml-4">
 									<div className="bg-white/10 backdrop-blur-md border border-white/5 rounded-t-2xl rounded-br-2xl px-3 py-2">
 										<div className="flex gap-1 items-center h-4">
-											<span className="w-2 h-2 bg-gray-400 rounded-full animate-[blink_1.4s_ease-in-out_infinite]" />
-											<span className="w-2 h-2 bg-gray-400 rounded-full animate-[blink_1.4s_ease-in-out_infinite_0.2s]" />
-											<span className="w-2 h-2 bg-gray-400 rounded-full animate-[blink_1.4s_ease-in-out_infinite_0.4s]" />
+											<span className="w-1 h-1 md:w-2 md:h-2 bg-gray-400 rounded-full animate-[blink_1.4s_ease-in-out_infinite]" />
+											<span className="w-1 h-1 md:w-2 md:h-2 bg-gray-400 rounded-full animate-[blink_1.4s_ease-in-out_infinite_0.2s]" />
+											<span className="w-1 h-1 md:w-2 md:h-2 bg-gray-400 rounded-full animate-[blink_1.4s_ease-in-out_infinite_0.4s]" />
 										</div>
 									</div>
 								</div>
