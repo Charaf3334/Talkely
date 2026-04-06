@@ -1,10 +1,10 @@
 import dotenv from 'dotenv'
 import pkg from 'pg'
-import fs from 'fs'
 
 dotenv.config()
 
 const { Pool } = pkg
+const DatabaseCertification = Buffer.from(process.env.CA_PEM, 'base64').toString('ascii')
 
 const pool = new Pool({
 	host: process.env.DB_HOST,
@@ -13,7 +13,8 @@ const pool = new Pool({
 	password: process.env.DB_PASSWORD,
 	database: process.env.DB_DATABASE,
 	ssl: {
-		ca: fs.readFileSync('./utils/ca.pem').toString()
+		ca: DatabaseCertification,
+		rejectUnauthorized: true
 	}
 })
 
