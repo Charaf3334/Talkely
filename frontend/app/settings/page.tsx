@@ -44,6 +44,7 @@ const page = () => {
 	const [usernameErrorMsg, setUsernameErrorMsg] = useState<string>('')
 	const [isGoogleAuth, setIsGoogleAuth] = useState<boolean>(false)
 	const [isSending, setIsSending] = useState<boolean>(false)
+	const [imgError, setImgError] = useState<boolean>(false)
 
 	useEffect(() => {
 		const checkToken = async () => {
@@ -106,7 +107,7 @@ const page = () => {
 		if (res.status === 200) 
 		{
 			localStorage.removeItem('token')
-			router.replace('/')
+			window.location.href = '/'
 		} 
 		else 
 		{
@@ -432,8 +433,8 @@ const page = () => {
 								<p className='text-gray-400 text-xs md:text-sm'>Here you can change your profile settings for Talkely</p>
 							</div>
 							<div className='md:w-40 md:h-40 w-32 h-32 rounded-full overflow-hidden relative cursor-pointer' onMouseEnter={() => setIsHovering(true)} onMouseLeave={() => setIsHovering(false)} onClick={handleChangePicture}>
-								{currentUser?.avatar_url ? (
-									<img src={currentUser?.avatar_url} className='w-full h-full object-cover rounded-full hover:opacity-80 transition-opacity duration-200' />
+								{currentUser?.avatar_url && !imgError ? (
+									<img src={currentUser?.avatar_url} onError={() => setImgError(true)} className='w-full h-full object-cover rounded-full hover:opacity-80 transition-opacity duration-200' />
 								) : (
 									<div className='flex items-center justify-center w-full h-full bg-linear-to-r from-orange-500 to-pink-400'>
 										<p className='text-8xl'>{getAvatarText(currentUser?.username)}</p>

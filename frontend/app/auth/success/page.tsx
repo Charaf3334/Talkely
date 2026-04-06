@@ -8,14 +8,32 @@ const AuthSuccess = () => {
     const searchParams = useSearchParams()
 
     useEffect(() => {
-        const token = searchParams.get('token')
-        if (token)
-        {
-            localStorage.setItem('token', token)
-            router.replace('/chat')
+        const exchange = async () => {
+            const code = searchParams.get('code')
+            if (!code)
+                return router.replace('/')
+            try
+            {
+                const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/exchange-code`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                })
+                const data = await res.json()
+                if (data.token)
+                {
+                    localStorage.setItem('token', data.token)
+                    router.replace('/chat')
+                }
+                else
+                    router.replace('/')
+            }
+            catch
+            {
+                router.replace('/')
+            }
         }
-        else
-            router.replace('/')
+        exchange()
     }, [])
 
     return (

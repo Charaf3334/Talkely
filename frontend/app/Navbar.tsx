@@ -20,6 +20,7 @@ const Navbar = () => {
   const [entered, setIsEntered] = useState<boolean>(false)
   const [user, setUser] = useState<User | null>(null)
   const [waiting, setWaiting] = useState<boolean>(true)
+  const [imgError, setImgError] = useState<boolean>(false)
 
   	const getAvatarText = (text: string | undefined) => {
 		if (text)
@@ -31,6 +32,11 @@ const Navbar = () => {
 
  useEffect(() => {
   const checkUser = async () => {
+	if (user)
+	{
+		setWaiting(false)
+		return
+	}
     const token = localStorage.getItem('token')
     const status = !!token
     if (status) 
@@ -48,7 +54,10 @@ const Navbar = () => {
             return
         }
         const data = await res.json()
-        setUser(data.user)
+        setUser({
+			username: data.user.username,
+			avatar_url: data.user.avatar_url
+		})
         setIsLogged(true)
       } 
       catch (err) 
@@ -74,12 +83,14 @@ const Navbar = () => {
     window.location.href = '/'
   }
 
-  const getName = (name: string) => {
-    let result = name
-    if (result.length > 10)
-        result = result.substring(0, 10) + '...'
-    return result
-  }
+	const getName = (name: string | undefined) => {
+		if (!name) 
+			return 'User'
+		let result = name
+		if (result.length > 10)
+			result = result.substring(0, 10) + '...'
+		return result
+	}
 
   return (
     <div className='fixed top-0 left-0 right-0 flex justify-between items-center h-16 backdrop-blur-md bg-transparent z-50 border-b border-gray-700/50'>
@@ -130,12 +141,12 @@ const Navbar = () => {
                 :
                 <div className='relative md:p-4 mt-2 md:flex md:text-xl md:gap-x-3 mr-10 md:mr-30'>
                     <div className={`p-0.5 rounded-full mb-2 ${entered && user?.avatar_url ? 'bg-linear-to-r from-orange-500 to-pink-400' : ''} ${entered && !user?.avatar_url ? 'bg-[#f1f7ed]' : ''} transition-all duration-300`} onMouseEnter={() => setIsEntered(true)} onMouseLeave={() => setIsEntered(false)}>
-                        {user?.avatar_url ? (
-							<div className='cursor-pointer rounded-full bg-linear-to-r w-9 h-9 from-orange-500 to-pink-400 flex items-center justify-center' onClick={() => setisDropdown(!isDropdown)}>
-								<img src={user?.avatar_url} alt="avatar" className='rounded-full w-full h-full object-cover'/>
+                        {user?.avatar_url && !imgError ? (
+							<div className='cursor-pointer rounded-full bg-linear-to-r w-9 h-9 from-orange-500 to-pink-400 flex items-center justify-center' onClick={() => {setisDropdown(!isDropdown); setImgError(false)}}>
+								<img src={user?.avatar_url} onError={() => setImgError(true)} alt="avatar" className='rounded-full w-full h-full object-cover'/>
 							</div>
 						) : (
-							<div className='cursor-pointer rounded-full bg-linear-to-r w-9 h-9 from-orange-500 to-pink-400 flex items-center justify-center' onClick={() => setisDropdown(!isDropdown)}>
+							<div className='cursor-pointer rounded-full bg-linear-to-r w-9 h-9 from-orange-500 to-pink-400 flex items-center justify-center' onClick={() => {setisDropdown(!isDropdown); setImgError(false)}}>
 								<p className='text-[#f1f7ed] text-center'>{getAvatarText(user?.username)}</p>
 							</div>
 						)}

@@ -8,10 +8,57 @@ import { verifyToken } from '../middlewares/mid_auth.js'
 import crypto from 'crypto'
 import { cloudinary, upload } from '../utils/uploader.js'
 import { checkIsAccountVerified } from '../utils/verify.js'
+import rateLimit from 'express-rate-limit'
 
 const authRouter = express.Router()
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, `${process.env.HOSTNAME}:${process.env.PORT}/auth/google/callback`)
 const jwtSecret = process.env.JWT_SECRET
+const pendingTokens = new Map()
+
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: { 
+		error: 'Too many login attempts, please try again later.' 
+	},
+    standardHeaders: true,
+    legacyHeaders: false,
+})
+const signupLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    message: { 
+		error: 'Too many accounts created from this IP, please try again later.' 
+	},
+    standardHeaders: true,
+    legacyHeaders: false,
+})
+const otpLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: { 
+		error: 'Too many OTP attempts, please try again later.' 
+	},
+    standardHeaders: true,
+    legacyHeaders: false,
+})
+const forgotPasswordLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    message: { 
+		error: 'Too many password reset requests, please try again later.' 
+	},
+    standardHeaders: true,
+    legacyHeaders: false,
+})
+
+function createOneTimeCode(token)
+{
+	const code = crypto.randomBytes(32).toString('hex')
+	pendingTokens.set(code, token)
+	setTimeout(() => pendingTokens.delete(code), 60 * 1000)
+	return code
+}
 
 authRouter.get('/google', (req, res) => {
 	const action = req.query.action
@@ -41,7 +88,7 @@ authRouter.get('/google/callback', async (req, res) => {
             id: payload.sub,
             email: payload.email,
             username: payload.name,
-            avatar_url: payload.picture
+            avatar_url: payload.picture?.replace(/=s\d+-c$/, '=s400-c') ?? payload.picture
         }
         const result = await pool.query('SELECT email, username, avatar_url, auth_provider FROM users WHERE email = $1', [user.email])
         if (action === 'signup')
@@ -52,7 +99,8 @@ authRouter.get('/google/callback', async (req, res) => {
                 {
                     const token = jwt.sign({username: result.rows[0].username, email: result.rows[0].email, avatar_url: result.rows[0].avatar_url}, jwtSecret, {expiresIn: '1d'})
 					await pool.query('UPDATE users SET status = $1 WHERE email = $2', ['online', result.rows[0].email])
-                    return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
+                    const code = createOneTimeCode(token)
+					return res.redirect(`${process.env.FRONTEND_URL}/auth/success?code=${code}`)
                 }
                 else
                     return res.redirect(`${process.env.FRONTEND_URL}/auth/error?message=account_exists`)
@@ -61,7 +109,8 @@ authRouter.get('/google/callback', async (req, res) => {
             {
                 await pool.query('INSERT INTO users(username, email, google_id, is_verified, avatar_url, auth_provider, status) VALUES ($1, $2, $3, $4, $5, $6, $7)', [user.username, user.email, user.id, true, user.avatar_url, "google", "online"])
                 const token = jwt.sign(user, jwtSecret, {expiresIn: '1d'})
-                return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
+                const code = createOneTimeCode(token)
+				return res.redirect(`${process.env.FRONTEND_URL}/auth/success?code=${code}`)
             }
         }
         else
@@ -72,7 +121,8 @@ authRouter.get('/google/callback', async (req, res) => {
                 {
                     const token = jwt.sign({username: result.rows[0].username, email: result.rows[0].email, avatar_url: result.rows[0].avatar_url}, jwtSecret, {expiresIn: '1d'})
 					await pool.query('UPDATE users SET status = $1 WHERE email = $2', ['online', result.rows[0].email])
-                    return res.redirect(`${process.env.FRONTEND_URL}/auth/success?token=${token}`)
+                    const code = createOneTimeCode(token)
+					return res.redirect(`${process.env.FRONTEND_URL}/auth/success?code=${code}`)
                 }
                 else
                     return res.redirect(`${process.env.FRONTEND_URL}/auth/error?message=wrong_provider`)
@@ -87,7 +137,18 @@ authRouter.get('/google/callback', async (req, res) => {
     }
 })
 
-authRouter.post('/signup', async (req, res) => {
+authRouter.post('/exchange-code', (req, res) => {
+	const {code} = req.body
+	if (!code || typeof(code) !== 'string')
+		return res.status(400).json({error: 'No code provided'})
+	const token = pendingTokens.get(code)
+	if (!token)
+		return res.status(401).json({error: 'Invalid or expired code'})
+	pendingTokens.delete(code)
+	return res.status(200).json({token})
+})
+
+authRouter.post('/signup', signupLimiter, async (req, res) => {
 	try
 	{
 		if (!req.body)
@@ -137,7 +198,7 @@ authRouter.post('/signup', async (req, res) => {
 	}
 })
  
-authRouter.post('/verify-account', verifyToken, async (req, res) => {
+authRouter.post('/verify-account', verifyToken, otpLimiter, async (req, res) => {
 	try
 	{
 		if (!req.body)
@@ -202,7 +263,7 @@ authRouter.post('/is-account-verified', verifyToken, async (req, res) => {
 	}
 })
 
-authRouter.post('/resend-verification-email', verifyToken, async (req, res) => {
+authRouter.post('/resend-verification-email', otpLimiter, verifyToken, async (req, res) => {
 	try
 	{
 		if (!req.body)
@@ -239,7 +300,7 @@ authRouter.post('/resend-verification-email', verifyToken, async (req, res) => {
 	}
 })
 
-authRouter.post('/forgot-password', async (req, res) => {
+authRouter.post('/forgot-password', forgotPasswordLimiter, async (req, res) => {
 	try
 	{
 		if (!req.body)
@@ -337,7 +398,7 @@ authRouter.post('/forgot-password', async (req, res) => {
 	}
 })
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', loginLimiter, async (req, res) => {
 	try
 	{
 		if (!req.body)
