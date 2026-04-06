@@ -91,6 +91,16 @@ const MessagesSkeleton = () => {
 	)
 }
 
+const toUtc = (dateStr: string) => {
+	if (!dateStr) 
+		return dateStr
+	if (dateStr.endsWith('Z')) 
+		return dateStr
+	if (dateStr.endsWith('+00:00')) 
+		return dateStr.replace('+00:00', 'Z')
+	return dateStr + 'Z'
+}
+
 const Page = () => {
 	const [selectedChat, setSelectedChat] = useState<number | null>(null)
 	const [message, setMessage] = useState<string>("")
@@ -144,7 +154,7 @@ const Page = () => {
 				const updated = prev.map(conv => conv.id === data.conversationId ? {
 					...conv,
 					last_message: data.message_type === 'image' ? '📷 Image' : data.content,
-					last_message_time: data.createdAt,
+					last_message_time: toUtc(data.createdAt),
 					last_message_is_you: isMine
 				} : conv)
 				return [...updated].sort((a, b) => new Date(b.last_message_time || 0).getTime() - new Date(a.last_message_time || 0).getTime())
@@ -155,7 +165,7 @@ const Page = () => {
 				return [...prev, {
 					id: data.id,
 					content: data.content,
-					created_at: data.createdAt,
+					created_at: toUtc(data.createdAt),
 					username: data.sender,
 					avatar_url: data.avatar_url || null,
 					sender_id: data.sender_id,
@@ -382,7 +392,7 @@ const Page = () => {
 				const newMessage: Message = {
 					id: data.message.id,
 					content: messageContent,
-					created_at: data.message.created_at,
+					created_at: toUtc(data.message.created_at),
 					username: currentUser?.username || '',
 					avatar_url: currentUser?.avatar_url || null,
 					sender_id: currentUser?.id || 0,
@@ -390,7 +400,7 @@ const Page = () => {
 				}
 				setMessages(prev => [...prev, newMessage])
 				setConversations(prev => prev.map(conv => (
-					conv.id === selectedChat ? {...conv, last_message: messageContent, last_message_time: data.message.created_at, last_message_is_you: true} : conv
+					conv.id === selectedChat ? {...conv, last_message: messageContent, last_message_time: toUtc(data.message.created_at), last_message_is_you: true} : conv
 				)))
 				if (socket)
 				{
@@ -402,7 +412,7 @@ const Page = () => {
 						sender: currentUser?.username,
 						sender_id: currentUser?.id,
 						avatar_url: currentUser?.avatar_url,
-						createdAt: data.message.created_at
+						createdAt: toUtc(data.message.created_at)
 					})
 				}
 				else
@@ -468,14 +478,14 @@ const Page = () => {
 				const newMessage: Message = {
 					id: data.message.id,
 					content: url,
-					created_at: data.message.created_at,
+					created_at: toUtc(data.message.created_at),
 					username: currentUser?.username || '',
 					avatar_url: currentUser?.avatar_url || null,
 					sender_id: currentUser?.id || 0,
 					message_type: 'image'
 				}
 				setMessages(prev => [...prev, newMessage])
-				setConversations(prev => prev.map(conv => conv.id === selectedChat ? {...conv, last_message: '📷 Image', last_message_time: data.message.created_at, last_message_is_you: true} : conv))
+				setConversations(prev => prev.map(conv => conv.id === selectedChat ? {...conv, last_message: '📷 Image', last_message_time: toUtc(data.message.created_at), last_message_is_you: true} : conv))
 				if (socket)
 				{
 					socket.emit('send_message', {
@@ -486,7 +496,7 @@ const Page = () => {
 						sender: currentUser?.username,
 						sender_id: currentUser?.id,
 						avatar_url: currentUser?.avatar_url,
-						createdAt: data.message.created_at
+						createdAt: toUtc(data.message.created_at)
 					})
 				}
 				setTimeout(() => {

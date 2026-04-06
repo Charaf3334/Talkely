@@ -22,9 +22,9 @@ chatRouter.get('/conversations', verifyToken, async (req, res) => {
 		const userID = result.rows[0].id
 		const conversations = await pool.query(`
 			SELECT 
-			c.id, c.type, c.title, c.created_at,
+			c.id, c.type, c.title, c.created_at AT TIME ZONE 'UTC' AS created_at,
 			m.content AS last_message,
-			m.created_at AS last_message_time,
+			m.created_at AT TIME ZONE 'UTC' AS last_message_time,
 			m.sender_id AS last_message_sender_id,
 			m.message_type AS last_message_type,
 			CASE WHEN u.is_deleted THEN 'Deleted Account' ELSE u.username END AS other_username,
@@ -88,7 +88,7 @@ chatRouter.get('/conversations/:conversationID/messages', verifyToken, async (re
 			return res.status(403).json({error: 'Not authorized to view this conversation'})
 		const messages = await pool.query(`
 			SELECT 
-			m.id, m.content, m.created_at, m.sender_id, m.message_type,
+			m.id, m.content, m.created_at AT TIME ZONE 'UTC' AS created_at, m.sender_id, m.message_type,
 			CASE WHEN u.is_deleted THEN 'Deleted Account' ELSE u.username END AS username,
 			CASE WHEN u.is_deleted THEN NULL ELSE u.avatar_url END AS avatar_url,
 			u.is_deleted
@@ -151,7 +151,7 @@ chatRouter.post('/messages', verifyToken, async (req, res) => {
 		if (is_deleted.rows[0].is_deleted)
 			return res.status(403).json({error: 'You cant send message to this user because their account no longer exist.'})
 		const storedContent = message_type === 'text' ? Encrypt(content) : content
-		result = await pool.query('INSERT INTO messages(conversation_id, sender_id, content, message_type) VALUES ($1, $2, $3, $4) RETURNING *', [convID, userID, storedContent, message_type])
+		result = await pool.query(`INSERT INTO messages(conversation_id, sender_id, content, message_type) VALUES ($1, $2, $3, $4) RETURNING id, conversation_id, sender_id, content, message_type, created_at AT TIME ZONE 'UTC' AS created_at`, [convID, userID, storedContent, message_type])
 		const newMessage = result.rows[0]
 		await pool.query(`INSERT INTO conversation_last_message(conversation_id, message_id, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP) ON CONFLICT (conversation_id) DO UPDATE SET message_id = $2, updated_at = CURRENT_TIMESTAMP`, [convID, newMessage.id])
 		await pool.query('UPDATE conversation_members SET is_hidden = FALSE WHERE conversation_id = $1', [convID])
