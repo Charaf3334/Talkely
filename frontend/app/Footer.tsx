@@ -7,7 +7,7 @@ import { Tooltip } from "@nextui-org/tooltip"
 const Footer = () => {
   const createdDate = 2025
   return (
-		<footer className="flex md:flex-row flex-col items-center justify-around h-16 border-t border-gray-700/50 bg-transparent backdrop-blur-md">
+		<footer className="flex md:flex-row flex-col items-center justify-around h-22 border-t border-gray-700/50 bg-transparent backdrop-blur-md">
 			<div className="md:hidden flex text-gray-500 gap-2 items-center">
 				<Link href={'/privacy-policy'}>
 					<span className="text-xs md:text-sm hover:text-gray-500/80 transition-all duration-300 hover:underline hover:underline-offset-1">Privacy Policy</span>

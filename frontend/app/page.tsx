@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BiExit, BiHappy, BiRocket, BiShield, BiTime, BiMessageDots, BiError, BiChat, BiX, BiSend, BiLoaderAlt } from "react-icons/bi"
+import { BiExit, BiMessageDots, BiError, BiLoaderAlt, BiInfoCircle } from "react-icons/bi"
+import Image from 'next/image'
 import Link from 'next/link'
 import { motion } from "motion/react"
 import Footer from "./Footer"
@@ -24,13 +25,11 @@ const page = () => {
     const checkUser = async () => {
       const token = localStorage.getItem('token')
       const status = !!token
-      if (status)
-      {
-        try
-        {
-			let res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`,
-				{headers: {Authorization: `Bearer ${token}`}})
-			if (res.status !== 200)
+      if (status) {
+        try 
+		{
+			let res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`, {headers: {Authorization: `Bearer ${token}`}})
+			if (res.status !== 200) 
 			{
 				setUser(null)
 				setIsLogged(false)
@@ -48,7 +47,7 @@ const page = () => {
 				},
 				body: JSON.stringify({email: data.user.email})
 			})
-			if (res.status !== 200)
+			if (res.status !== 200) 
 			{
 				setUser(null)
 				setIsLogged(false)
@@ -59,27 +58,27 @@ const page = () => {
 			data = await res.json()
 			setIsverified(data.is_verified)
 			setIsLogged(true)
-		}
-		catch (error)
+		} 
+		catch (error) 
 		{
 			console.error("Failed to fetch user info page:", error)
 			setIsLogged(false)
 			setUser(null)
 		}
-      }
-      else
-      {
+      } 
+	  else 
+	  {
         setIsLogged(false)
         setUser(null)
       }
       setWaiting(false)
     }
 	const checkServer = async () => {
-		try
-		{
-			await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-awake`)
-		}
-		catch (error)
+		try 
+		{ 
+			await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/is-awake`) 
+		} 
+		catch (error) 
 		{
 
 		}
@@ -107,113 +106,209 @@ const page = () => {
 		:
 		!isLogged 
 		?
-		
-			<>
-				<motion.div className="flex flex-col items-center justify-center min-h-screen pt-16 md:pt-0"
-					initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.5, ease: "easeOut"}} viewport={{once: true}}>
-					<div className="text-center text-4xl md:text-7xl text-[#f1f7ed]">
-						<h1>Connect <span className="font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent">Smarter.</span></h1>
-						<h1><span className="font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent">Chat</span> Faster.</h1>
-					</div>
-					<div className="text-center mt-5">
-						<span className="text-[#f1f7ed]/70 text-md md:text-xl">Smooth, quick, and easy to use.</span>
-					</div>
-					<motion.div className="flex gap-5 mt-5"
-						initial={{opacity: 0, y: 20}} whileInView={{opacity: 1, y: 0}} transition={{duration: 0.7, ease: "easeOut"}} viewport={{once: true}}>
-						<Link href={'/about'} className="cursor-pointer">
-							<div className="flex text-[#f1f7ed] border border-gray-400 bg-linear-to-t from-gray-400/20 to-transparent hover:from-gray-400/30 transition-colors duration-300 rounded-2xl px-5 py-2 items-center gap-3">
-								<span className="text-md md:text-2xl">Why Talkely?</span>
-								<BiHappy size={22}/>
-							</div>
-						</Link>
-						<Link href={'/signup'} className="cursor-pointer">
-							<div className="flex text-[#f1f7ed] rounded-2xl px-5 py-2 items-center gap-3 bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-linear">
-								<span className="text-md md:text-2xl">Try now!</span>
-								<BiExit size={22}/>
-							</div>
-						</Link>
-					</motion.div>
-					<motion.div className="flex flex-col gap-5 mt-10 max-w-sm md:flex-row md:max-w-3xl px-4"
-						initial={{opacity: 0, y: 20}} whileInView={{opacity: 1, y: 0}} transition={{duration: 0.8, delay: 0.2, ease: "easeOut"}} viewport={{once: true}}>
-						<div className="flex flex-col text-[#f1f7ed] border border-gray-400/30 bg-linear-to-b from-gray-400/10 to-transparent backdrop-blur-sm p-6 rounded-2xl hover:border-orange-500/50 hover:from-orange-500/10 transition-all duration-300 group">
-							<div className="flex items-center gap-3 mb-3">
-								<div className="p-2 bg-linear-to-r from-orange-500 to-pink-400 rounded-lg group-hover:scale-110 transition-transform duration-300">
-									<BiRocket className="w-5 h-5 md:w-6 md:h-6 text-white" />
+			<div className="relative min-h-[90vh] flex items-center justify-center px-6 lg:px-16 overflow-hidden pt-20 pb-16 z-10">
+				<div className="flex flex-col lg:flex-row items-center justify-between w-full max-w-7xl mx-auto gap-12 lg:gap-8">
+					<div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left z-20 mt-10 lg:mt-0">
+						<motion.h1 className="text-[#f1f7ed] text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight mb-8"
+							initial={{opacity: 0, y: 30}} animate={{opacity: 1, y: 0}} transition={{delay: 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1]}}>
+							Where words <br/> feel closer.<br />
+							<span className="bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent">And people do too.</span>
+						</motion.h1>
+						<motion.p 
+							className="text-[#f1f7ed]/60 text-sm md:text-base max-w-sm lg:max-w-md leading-relaxed mb-10"
+							initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{delay: 0.3, duration: 0.7}}>
+							A web based app that keeps you connected with the people who matter most. <br/> Share messages, photos and moments instantly.
+						</motion.p>
+						<motion.div
+							className="flex items-center gap-6"
+							initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{delay: 0.4, duration: 0.7, ease: "easeOut"}}>
+							<Link href={'/signup'}>
+								<div className="flex items-center gap-2 text-[#f1f7ed] bg-linear-to-r from-orange-500 to-pink-400 hover:opacity-90 transition-opacity duration-300 rounded-xl px-8 py-3.5 text-sm font-bold shadow-lg shadow-[#ff007a]/20">
+									<span>Get started</span>
+									<BiExit size={18}/>
 								</div>
-								<h2 className="text-md md:text-xl font-semibold">Lightning Fast</h2>
-							</div>
-						<p className="text-[#f1f7ed]/70 text-sm leading-relaxed">Experience instant message delivery with our optimized infrastructure. No lag, no delays.</p>      
-						</div>
-						<div className="flex flex-col text-[#f1f7ed] border border-gray-400/30 bg-linear-to-b from-gray-400/10 to-transparent backdrop-blur-sm p-6 rounded-2xl hover:border-pink-400/50 hover:from-pink-400/10 transition-all duration-300 group">
-							<div className="flex items-center gap-3 mb-3">
-								<div className="p-2 bg-linear-to-r from-pink-400 to-orange-500 rounded-lg group-hover:scale-110 transition-transform duration-300">
-									<BiShield className="w-5 h-5 md:w-6 md:h-6 text-white"/>
-								</div>
-								<h2 className="text-md md:text-xl font-semibold">Secure & Private</h2>
-							</div>
-							<p className="text-[#f1f7ed]/70 text-sm leading-relaxed">Your conversations are encrypted end-to-end. Your privacy is our top priority.</p>      
-						</div>
-						<div className="flex flex-col text-[#f1f7ed] md:mb-0 mb-3 border border-gray-400/30 bg-linear-to-b from-gray-400/10 to-transparent backdrop-blur-sm p-6 rounded-2xl hover:border-orange-500/50 hover:from-orange-500/10 transition-all duration-300 group">
-							<div className="flex items-center gap-3 mb-3">
-								<div className="p-2 bg-linear-to-r from-orange-500 to-pink-400 rounded-lg group-hover:scale-110 transition-transform duration-300">
-									<BiTime className="w-5 h-5 md:w-6 md:h-6 text-white"/>
-								</div>
-								<h2 className="text-md md:text-xl font-semibold">Always Available</h2>
-							</div>
-						<p className="text-[#f1f7ed]/70 text-sm leading-relaxed">Chat anytime, anywhere. 99.9% uptime guarantee keeps you connected 24/7.</p>      
-						</div>
-					</motion.div>
-				</motion.div>
-			</>
-			:
-			<>
-				<motion.div className="flex flex-col items-center justify-center min-h-screen pt-16 md:pt-0 px-4"
-					initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.5, ease: "easeOut"}}>
-						{!isVerified && (
-							<div className="flex items-center gap-2 rounded-xl border border-[#CFB159]/40 bg-[#CFB159]/10 px-2 py-1 md:px-4 md:py-2 shadow-sm mb-3">
-								<BiError size={20} className="text-[#CFB159]" />
-								<span className="text-xs md:text-sm text-[#CFB159]">
-									Your account is not verified
+							</Link>
+							<Link href={'/about'} className='bg-[#f1f7ed]/10 flex items-center justify-center gap-2 p-3 rounded-xl hover:bg-[#f1f7ed]/20 border-[#f1f7ed]/40'>
+								<span className="text-[#f1f7ed]/40 text-sm">
+									Why Talkely?
 								</span>
-								<span className="h-3 w-px bg-[#CFB159]/60"></span>
-								<button onClick={() => router.push('/verify-account')} className="ml-auto text-xs md:text-sm font-semibold text-[#CFB159] hover:underline hover:underline-offset-2 hover:opacity-80 transition cursor-pointer duration-300">
-									Verify Account
-								</button>
+								<BiInfoCircle size={18} className='text-[#f1f7ed]/40'/>
+							</Link>
+						</motion.div>
+						<motion.div
+							className="w-full max-w-md mt-14 hidden lg:block"
+							initial={{opacity: 0}} animate={{opacity: 1}} transition={{delay: 0.7, duration: 0.8}}>
+							<div className="h-px w-full bg-white/10 mb-7" />
+							<div className="grid grid-cols-3 gap-4 text-left">
+								<div>
+									<p className="text-[#f1f7ed]/70 text-xs font-medium mb-1">Fast enough.</p>
+									<p className="text-[#f1f7ed]/25 text-xs">Real time. No lag.</p>
+								</div>
+								<div>
+									<p className="text-[#f1f7ed]/70 text-xs font-medium mb-1">Private.</p>
+									<p className="text-[#f1f7ed]/25 text-xs">Nothing to sell.</p>
+								</div>
+								<div>
+									<p className="text-[#f1f7ed]/70 text-xs font-medium mb-1">Simple.</p>
+									<p className="text-[#f1f7ed]/25 text-xs">30s to sign up.</p>
+								</div>
 							</div>
-						)}
-					<div className="text-center text-4xl md:text-7xl text-[#f1f7ed] relative z-10">
-						<motion.h1
-							initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.6, delay: 0.2}}>
-							Welcome back, <span className="font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent">{user?.username}!</span>
-						</motion.h1>
-						<motion.h1
-							initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.6, delay: 0.4}}>
-							You're <span className='font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent'>connected.</span>
-						</motion.h1>
+						</motion.div>
 					</div>
-					<motion.div 
-						className="text-center mt-6 relative z-10"
-							initial={{opacity: 0}} animate={{opacity: 1}} transition={{duration: 0.6, delay: 0.6}}>
-						<span className="text-[#f1f7ed]/70 text-md md:text-xl">Your messages are waiting.</span>
-					</motion.div>
-					<motion.div 
-						className="flex gap-5 mt-8 relative z-10"
-							initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.7, delay: 0.8, ease: "easeOut"}}>
-						<Link href={'/about'} className="cursor-pointer">
-							<div className="flex text-[#f1f7ed] border border-gray-400 bg-linear-to-t from-gray-400/20 to-transparent hover:from-gray-400/30 transition-colors duration-300 rounded-2xl px-5 py-2 items-center gap-3">
-								<span className="text-sm md:text-2xl">Why Talkely?</span>
-								<BiHappy className='md:text-[22px] text-[20px]'/>
+					<div className="w-full lg:w-1/2 relative flex justify-center items-center h-[400px] sm:h-[500px] lg:h-[600px] z-10">
+						<motion.div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] md:w-[450px] md:h-[450px] lg:w-[500px] lg:h-[500px] rounded-full bg-linear-to-br from-[#ff7a00]/15 to-[#ff007a]/15 blur-[80px] pointer-events-none" animate={{ scale: [1, 1.05, 1], opacity: [0.5, 0.8, 0.5] }} transition={{duration: 5, repeat: Infinity, ease: "easeInOut"}}/>
+						<motion.div
+							className="relative z-10 w-60 h-60 sm:w-[300px] sm:h-[300px] lg:w-[380px] lg:h-[380px] rounded-full bg-[#3b232a]/40 border border-white/5 shadow-2xl overflow-hidden flex items-end justify-center backdrop-blur-sm"
+							initial={{opacity: 0, scale: 0.9}} animate={{opacity: 1, scale: 1}} transition={{delay: 0.25, duration: 0.8, ease: [0.16, 1, 0.3, 1]}}>
+							<Image src={"/person1.png"} alt="" fill className="object-contain object-bottom scale-125 translate-y-4" priority />
+						</motion.div>
+						<motion.div
+							className="absolute top-[5%] lg:top-[15%] left-[2%] sm:left-[5%] lg:left-[-10%] flex flex-col gap-1 z-20"
+							initial={{opacity: 0, x: -30, y: -10}} animate={{opacity: 1, x: 0, y: [0, -8, 0]}} transition={{opacity: { delay: 0.5, duration: 0.7 }, x: { delay: 0.5, duration: 0.7, ease: [0.16, 1, 0.3, 1] }, y: { repeat: Infinity, duration: 4, ease: "easeInOut", delay: 0.5 }}}>
+							<div className="flex items-end gap-2">
+								<div className="w-8 h-8 rounded-full bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white flex items-center justify-center text-sm shadow-lg">
+									<img src={'/pfp1.jpg'} alt="" className='rounded-full w-full h-full object-cover'/>
+								</div>
+								<div className="bg-[#12172b] border border-white/5 rounded-2xl rounded-bl-sm px-4 py-3 shadow-xl backdrop-blur-md">
+									<p className="text-[#f1f7ed] text-sm font-medium">Good morning!</p>
+									<p className="text-[#f1f7ed]/30 text-[10px] mt-1">09:13 AM</p>
+								</div>
 							</div>
-						</Link>
-						<Link href={'/chat'} className="cursor-pointer">
-							<div className="flex text-[#f1f7ed] rounded-2xl px-5 py-2 items-center gap-3 bg-linear-to-r from-orange-500 to-pink-400 hover:from-pink-400 hover:to-orange-500 transition-colors duration-300 ease-linear shadow-lg">
-								<span className="text-sm md:text-2xl">Chat now!</span>
-								<BiMessageDots className='md:text-[22px] text-[20px]'/>
+						</motion.div>
+						<motion.div
+							className="absolute top-[20%] lg:top-[25%] right-[2%] sm:right-[5%] lg:right-[-5%] flex justify-end z-20"
+							initial={{opacity: 0, x: 30, y: -10}} animate={{opacity: 1, x: 0, y: [0, 8, 0]}} transition={{opacity: { delay: 0.65, duration: 0.7 }, x: { delay: 0.65, duration: 0.7, ease: [0.16, 1, 0.3, 1] }, y: { repeat: Infinity, duration: 4.5, ease: "easeInOut", delay: 0.65 }}}>
+							<div className="flex items-end gap-2">
+								<div className="bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-lg shadow-[#ff007a]/20 max-w-[180px]">
+									<p className="text-white text-sm font-medium leading-snug">Good morning! how are you today?</p>
+									<p className="text-white/60 text-[10px] mt-1 text-right">09:21 AM</p>
+								</div>
+								<div className="w-8 h-8 rounded-full bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white flex items-center justify-center text-sm shadow-lg">
+									<img src={'/pfp2.jpg'} alt="" className='rounded-full w-full h-full object-cover'/>
+								</div>
 							</div>
-						</Link>
-					</motion.div>
-				</motion.div>
-			</>
+						</motion.div>
+						<motion.div
+							className="absolute bottom-[20%] lg:bottom-[25%] left-[2%] sm:left-[5%] lg:left-[-10%] flex flex-col gap-1 z-20"
+							initial={{opacity: 0, x: -30, y: 10}} animate={{opacity: 1, x: 0, y: [0, -6, 0]}} transition={{opacity: { delay: 0.8, duration: 0.7 }, x: { delay: 0.8, duration: 0.7, ease: [0.16, 1, 0.3, 1] }, y: { repeat: Infinity, duration: 3.8, ease: "easeInOut", delay: 0.8 }}}>
+							<div className="flex items-end gap-2">
+								<div className="w-8 h-8 rounded-full bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white flex items-center justify-center text-sm shadow-lg">
+									<img src={'/pfp1.jpg'} alt="" className='rounded-full w-full h-full object-cover'/>	
+								</div>
+								<div className="bg-[#12172b] border border-white/5 rounded-2xl rounded-bl-sm px-4 py-3 shadow-xl backdrop-blur-md">
+									<p className="text-[#f1f7ed] text-sm font-medium">Great! it's raining outside</p>
+									<p className="text-[#f1f7ed]/30 text-[10px] mt-1">09:23 AM</p>
+								</div>
+							</div>
+						</motion.div>
+						<motion.div
+							className="absolute bottom-[5%] lg:bottom-[10%] right-[2%] sm:right-[5%] lg:right-[-15%] flex justify-end z-20"
+							initial={{opacity: 0, x: 30, y: 10}} animate={{opacity: 1, x: 0, y: [0, 6, 0]}} transition={{opacity: { delay: 0.95, duration: 0.7 }, x: { delay: 0.95, duration: 0.7, ease: [0.16, 1, 0.3, 1] }, y: { repeat: Infinity, duration: 4.2, ease: "easeInOut", delay: 0.95 }}}>
+							<div className="flex items-end gap-2">
+								<div className="bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-lg shadow-[#ff7a00]/20 max-w-[200px]">
+									<p className="text-white text-sm font-medium leading-snug">That's awesome! i love rainy days!</p>
+									<p className="text-white/60 text-[10px] mt-1 text-right">09:27 AM</p>
+								</div>
+								<div className="w-8 h-8 rounded-full bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white flex items-center justify-center text-sm shadow-lg">
+									<img src={'/pfp2.jpg'} alt="" className='rounded-full w-full h-full object-cover'/>
+								</div>
+							</div>
+						</motion.div>
+					</div>
+				</div>
+			</div>
+			:
+			<div className="relative min-h-[90vh] flex items-center justify-center px-6 lg:px-16 overflow-hidden pt-20 pb-16 z-10">
+				<div className="flex flex-col lg:flex-row items-center justify-between w-full max-w-7xl mx-auto gap-12 lg:gap-8">
+					<div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left z-20 mt-10 lg:mt-0">
+						{!isVerified && (
+							<motion.div initial={{opacity: 0, y: -10}} animate={{opacity: 1, y: 0}} className="flex items-center gap-3 rounded-xl border border-[#CFB159]/40 bg-[#CFB159]/10 px-4 py-2 shadow-sm mb-6">
+								<BiError size={20} className="text-[#CFB159] shrink-0" />
+								<span className="text-xs md:text-sm text-[#CFB159] text-left">Your account is not verified</span>
+								<span className="h-3 w-px bg-[#CFB159]/60 mx-1 hidden sm:block"></span>
+								<Link href={'/verify-account'} className="ml-auto text-xs md:text-sm font-semibold text-[#CFB159] hover:underline hover:underline-offset-2 hover:opacity-80 transition duration-300 whitespace-nowrap">
+									Verify Account
+								</Link>
+							</motion.div>
+						)}
+						<motion.p className="text-[#f1f7ed]/40 text-xs tracking-[0.25em] font-medium uppercase mb-6" initial={{opacity: 0, y: 10}} animate={{opacity: 1, y: 0}} transition={{delay: 0.05, duration: 0.5}}>
+							you're in
+						</motion.p>
+						<motion.h1 className="text-[#f1f7ed] text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight mb-8" initial={{opacity: 0, y: 30}} animate={{opacity: 1, y: 0}} transition={{delay: 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1]}}>
+							Hey, {user?.username}.<br />
+							<span className="bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent">Start talking.</span>
+						</motion.h1>
+						<motion.p className="text-[#f1f7ed]/60 text-sm md:text-base max-w-sm lg:max-w-md leading-relaxed mb-10" initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{delay: 0.3, duration: 0.7}}>
+							Open your inbox. See what's there. It takes two seconds.
+						</motion.p>
+						<motion.div className="flex flex-col sm:flex-row items-center gap-6" initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{delay: 0.4, duration: 0.7, ease: "easeOut"}}>
+							<Link href={'/chat'}>
+								<div className="flex items-center gap-2 text-[#f1f7ed] bg-linear-to-r from-orange-500 to-pink-400 rounded-full px-8 py-3.5 text-sm font-bold shadow-lg shadow-[#ff007a]/20 transition-transform duration-300">
+									<span>Open chat</span>
+									<BiMessageDots size={18}/>
+								</div>
+							</Link>
+						</motion.div>
+					</div>
+					<div className="w-full lg:w-1/2 relative flex justify-center items-center h-[400px] sm:h-[500px] lg:h-[600px] z-10">
+						<motion.div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] md:w-[450px] md:h-[450px] lg:w-[500px] lg:h-[500px] rounded-full bg-linear-to-br from-[#ff7a00]/15 to-[#ff007a]/15 blur-[80px] pointer-events-none"
+							animate={{scale: [1, 1.05, 1], opacity: [0.5, 0.8, 0.5]}}
+							transition={{duration: 5, repeat: Infinity, ease: "easeInOut"}}/>
+						<motion.div className="relative z-10 w-60 h-60 sm:w-[300px] sm:h-[300px] lg:w-[380px] lg:h-[380px] rounded-full bg-[#3b232a]/40 border border-white/5 shadow-2xl overflow-hidden flex items-end justify-center backdrop-blur-sm"
+							initial={{opacity: 0, scale: 0.9}} animate={{opacity: 1, scale: 1}} transition={{delay: 0.25, duration: 0.8, ease: [0.16, 1, 0.3, 1]}}>
+							<Image src={"/person2.png"} alt="" fill className="object-contain object-bottom scale-125 translate-y-4" priority />
+						</motion.div>
+						<motion.div className="absolute top-[5%] lg:top-[15%] left-[2%] sm:left-[5%] lg:left-[-10%] flex flex-col gap-1 z-20"
+							initial={{opacity: 0, x: -30, y: -10}} animate={{opacity: 1, x: 0, y: [0, -8, 0]}} transition={{opacity: { delay: 0.5, duration: 0.7 }, x: { delay: 0.5, duration: 0.7, ease: [0.16, 1, 0.3, 1] }, y: { repeat: Infinity, duration: 4, ease: "easeInOut", delay: 0.5 }}}>
+							<div className="flex items-end gap-2">
+								<div className="w-8 h-8 rounded-full bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white flex items-center justify-center text-sm shadow-lg">
+									<img src={'/pfp3.jpg'} alt="" className='rounded-full w-full h-full object-cover'/>
+								</div>
+								<div className="bg-[#12172b] border border-white/5 rounded-2xl rounded-bl-sm px-4 py-3 shadow-xl backdrop-blur-md">
+									<p className="text-[#f1f7ed] text-sm font-medium">Are you coming to see grandma today?</p>
+									<p className="text-[#f1f7ed]/30 text-[10px] mt-1">01:02 PM</p>
+								</div>
+							</div>
+						</motion.div>
+						<motion.div className="absolute top-[20%] lg:top-[25%] right-[2%] sm:right-[5%] lg:right-[-5%] flex justify-end z-20"
+							initial={{opacity: 0, x: 30, y: -10}} animate={{opacity: 1, x: 0, y: [0, 8, 0]}} transition={{opacity: { delay: 0.65, duration: 0.7 }, x: { delay: 0.65, duration: 0.7, ease: [0.16, 1, 0.3, 1] }, y: { repeat: Infinity, duration: 4.5, ease: "easeInOut", delay: 0.65 }}}>
+							<div className="flex items-end gap-2">
+								<div className="bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-lg shadow-[#ff007a]/20 max-w-[180px]">
+									<p className="text-white text-sm font-medium leading-snug">Yes, im on my way right now</p>
+									<p className="text-white/60 text-[10px] mt-1 text-right">01:03 PM</p>
+								</div>
+								<div className="w-8 h-8 rounded-full bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white flex items-center justify-center text-sm shadow-lg">
+									<img src={'/pfp4.jpg'} alt="" className='rounded-full w-full h-full object-cover'/>
+								</div>
+							</div>
+						</motion.div>
+						<motion.div className="absolute bottom-[20%] lg:bottom-[25%] left-[2%] sm:left-[5%] lg:left-[-10%] flex flex-col gap-1 z-20"
+							initial={{opacity: 0, x: -30, y: 10}} animate={{opacity: 1, x: 0, y: [0, -6, 0]}} transition={{opacity: { delay: 0.8, duration: 0.7 }, x: { delay: 0.8, duration: 0.7, ease: [0.16, 1, 0.3, 1] }, y: { repeat: Infinity, duration: 3.8, ease: "easeInOut", delay: 0.8 }}}>
+							<div className="flex items-end gap-2">
+								<div className="w-8 h-8 rounded-full bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white flex items-center justify-center text-sm shadow-lg">
+									<img src={'/pfp3.jpg'} alt="" className='rounded-full w-full h-full object-cover'/>
+								</div>
+								<div className="bg-[#12172b] border border-white/5 rounded-2xl rounded-bl-sm px-4 py-3 shadow-xl backdrop-blur-md">
+									<p className="text-[#f1f7ed] text-sm font-medium">Okay good, she's waiting for you</p>
+									<p className="text-[#f1f7ed]/30 text-[10px] mt-1">01:04 PM</p>
+								</div>
+							</div>
+						</motion.div>
+						<motion.div className="absolute bottom-[5%] lg:bottom-[10%] right-[2%] sm:right-[5%] lg:right-[-15%] flex justify-end z-20"
+							initial={{opacity: 0, x: 30, y: 10}} animate={{opacity: 1, x: 0, y: [0, 6, 0]}} transition={{opacity: { delay: 0.95, duration: 0.7 }, x: { delay: 0.95, duration: 0.7, ease: [0.16, 1, 0.3, 1] }, y: { repeat: Infinity, duration: 4.2, ease: "easeInOut", delay: 0.95 }}}>
+							<div className="flex items-end gap-2">
+								<div className="bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-lg shadow-[#ff7a00]/20 max-w-[200px]">
+									<p className="text-white text-sm font-medium leading-snug">Can't wait to see her!</p>
+									<p className="text-white/60 text-[10px] mt-1 text-right">01:04 PM</p>
+								</div>
+								<div className="w-8 h-8 rounded-full bg-linear-to-r from-orange-500 to-pink-400 font-bold text-white flex items-center justify-center text-sm shadow-lg">
+									<img src={'/pfp4.jpg'} alt="" className='rounded-full w-full h-full object-cover'/>
+								</div>
+							</div>
+						</motion.div>
+					</div>
+				</div>
+			</div>
 		} 
 	</>
 	}

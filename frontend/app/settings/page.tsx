@@ -4,6 +4,7 @@ import { BiCog, BiLock, BiTrash, BiX, BiCamera, BiLogoGmail, BiUser, BiShow, BiH
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { motion } from "motion/react"
 
 interface User 
 {
@@ -414,13 +415,13 @@ const page = () => {
 	}
 
 	return (
-		<div className='flex flex-col justify-center items-center px-6 py-10 md:px-4 md:py-8 min-h-screen pt-16 md:pt-0'>
+		<motion.div className='flex flex-col justify-center items-center px-6 py-10 md:px-4 md:py-8 min-h-screen pt-16 md:pt-0' initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.3, ease: "easeOut"}}>
 			{!tokenChecked ? (
 				<div className='flex flex-1 justify-center items-center'>
 					<div className='w-8 h-8 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin'></div>
 				</div>
 			) : (
-				<div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl mt-10'>
+				<motion.div className='w-full max-w-md border-[#f1f7ed]/20 text-[#f1f7ed] border px-8 py-8 rounded-2xl backdrop-blur-md shadow-2xl mt-10' initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.3, ease: "easeOut"}}>
 					{step === 0 && (
 						<div className='flex flex-col items-center justify-center gap-3'>
 							<div className='p-2 w-9 h-9 md:w-10 md:h-10 rounded-2xl bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center'>
@@ -569,7 +570,7 @@ const page = () => {
 						</div>
 					)}
 					{step === 6 && successCode('Your new username is set successfully.')}
-				</div>
+				</motion.div>
 			)}
 			{showDeletePopup && (
 				<div className='fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4'>
@@ -610,7 +611,7 @@ const page = () => {
 					</div>
 				</div>
 			)}
-		</div>
+		</motion.div>
 	)
 }
 
