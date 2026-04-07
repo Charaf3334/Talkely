@@ -255,7 +255,7 @@ const Page = () => {
 		if (!currentUser) 
 			return
 		loadConversations()
-		const interval = setInterval(loadConversations, 200)
+		const interval = setInterval(loadConversations, 1000)
 		return () => clearInterval(interval)
 	}, [currentUser])
 
