@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@netlify/plugin-nextjs": "^5.15.9",
     "@nextui-org/system": "^2.4.6",
     "@nextui-org/tooltip": "^2.2.7",
     "framer-motion": "^12.38.0",
