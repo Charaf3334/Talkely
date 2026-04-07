@@ -30,58 +30,70 @@ const Navbar = () => {
 		}
 	}
 
- useEffect(() => {
-  const checkUser = async () => {
-	if (user)
-	{
-		setWaiting(false)
-		return
-	}
-    const token = localStorage.getItem('token')
-    const status = !!token
-    if (status) 
-    {
-      try 
-      {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`,
-            {headers: {Authorization: `Bearer ${token}`}})
-        if (res.status !== 200)
-        {
-            setUser(null)
-            setIsLogged(false)
-            localStorage.removeItem('token')
-            window.location.href = '/'
-            return
-        }
-        const data = await res.json()
-        setUser({
-			username: data.user.username,
-			avatar_url: data.user.avatar_url
-		})
-        setIsLogged(true)
-      } 
-      catch (err) 
-      {
-        console.error("Failed to fetch user info:", err)
-        setIsLogged(false)
-        setUser(null)
-      }
-    }
-    else
-    {
-        setIsLogged(false)
-        setUser(null)
-    }
-    setWaiting(false)
-  }
-  checkUser()
- }, [pathname])
+	useEffect(() => {
+		const checkUser = async () => {
+			if (user)
+			{
+				setWaiting(false)
+				return
+			}
+			const token = localStorage.getItem('token')
+			const status = !!token
+			if (status) 
+			{
+				try 
+				{
+					const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`,
+						{headers: {Authorization: `Bearer ${token}`}})
+					if (res.status !== 200)
+					{
+						setUser(null)
+						setIsLogged(false)
+						localStorage.removeItem('token')
+						window.location.href = '/'
+						return
+					}
+					const data = await res.json()
+					setUser({
+						username: data.user.username,
+						avatar_url: data.user.avatar_url
+					})
+					setIsLogged(true)
+				} 
+				catch (err) 
+				{
+					console.error("Failed to fetch user info:", err)
+					setIsLogged(false)
+					setUser(null)
+				}
+			}
+			else
+			{
+				setIsLogged(false)
+				setUser(null)
+			}
+			setWaiting(false)
+		}
+		checkUser()
+	}, [pathname])
 
-  const handleLogout = async () => {
-	setisDropdown(false)
-    localStorage.removeItem('token')
-    window.location.href = '/'
-  }
+ 	useEffect(() => {
+		const handleProfileUpdate = (e: Event) => {
+			const customEvent = e as CustomEvent
+			if (customEvent.detail?.username)
+				setUser(prev => prev ? {...prev, username: customEvent.detail.username} : null)
+		}
+		window.addEventListener('userProfileUpdated', handleProfileUpdate)
+		return () => {
+			window.removeEventListener('userProfileUpdated', handleProfileUpdate)
+		}
+	}, [])
+
+	const handleLogout = async () => {
+		setisDropdown(false)
+		localStorage.removeItem('token')
+		window.location.href = '/'
+	}
 
 	const getName = (name: string | undefined) => {
 		if (!name) 

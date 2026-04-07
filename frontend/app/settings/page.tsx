@@ -380,6 +380,8 @@ const page = () => {
 			{
 				setUsername('')
 				localStorage.setItem('token', data.token)
+				window.dispatchEvent(new CustomEvent('userProfileUpdated', {detail: {username: userName}}))
+				setCurrentUser(prev => prev ? {...prev, username: userName} : null)
 				setStep(6)
 			}
 			else

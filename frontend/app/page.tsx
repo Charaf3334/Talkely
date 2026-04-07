@@ -243,7 +243,7 @@ const page = () => {
 						</motion.p>
 						<motion.div className="flex flex-col sm:flex-row items-center gap-6" initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{delay: 0.4, duration: 0.7, ease: "easeOut"}}>
 							<Link href={'/chat'}>
-								<div className="flex items-center gap-2 text-[#f1f7ed] bg-linear-to-r from-orange-500 to-pink-400 rounded-xl px-8 py-3.5 text-sm font-bold shadow-lg shadow-[#ff007a]/20 transition-transform duration-300">
+								<div className="flex items-center gap-2 text-[#f1f7ed] bg-linear-to-r from-orange-500 to-pink-400 rounded-xl px-8 py-3.5 text-sm font-bold shadow-lg shadow-[#ff007a]/20 hover:opacity-90 transition-opacity duration-300">
 									<span>Open chat</span>
 									<BiMessageDots size={18}/>
 								</div>
