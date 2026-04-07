@@ -1,5 +1,6 @@
 # Talkely
 Talkely is a web-based real-time chat application designed to demonstrate how WebSockets enable instant communication. Built as a learning project, it also covers core CRUD operations and showcases how modern applications manage dynamic data and user interactions efficiently. For more, you can try it [here](https://talkely.app).
+
 ![overview](/screenshots/talkely.PNG)
 
 # Features
