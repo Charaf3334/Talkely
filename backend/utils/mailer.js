@@ -1,15 +1,10 @@
-import nodemailer from 'nodemailer'
+import { Resend } from 'resend'
 import dotenv from 'dotenv'
 
 dotenv.config()
 
-export const transporter = nodemailer.createTransport({
-	service: 'gmail',
-	auth: {
-		user: process.env.MAIL_USER,
-		pass: process.env.MAIL_PASS
-	}
-})
+const resend = new Resend(process.env.RESEND_API_KEY)
+const FROM_EMAIL = 'Talkely <noreply@talkely.app>' 
 
 export const sendEmailToVerify = async (email, username, OTP) => {
 	const html = `
@@ -85,12 +80,15 @@ export const sendEmailToVerify = async (email, username, OTP) => {
 		</body>
 		</html>
 	`
-	await transporter.sendMail({
-		from: `Talkely <${process.env.MAIL_USER}>`,
+	const { error } = await resend.emails.send({
+		from: FROM_EMAIL,
 		to: email,
 		subject: 'Welcome to Talkely!',
 		html
 	})
+	
+	if (error) 
+		console.error("Error sending verification email:", error)
 }
 
 export const sendForgotPasswordEmail = async (email, username, OTP) => {
@@ -161,12 +159,15 @@ export const sendForgotPasswordEmail = async (email, username, OTP) => {
 		</body>
 		</html>
 	`
-	await transporter.sendMail({
-		from: `Talkely <${process.env.MAIL_USER}>`,
+	const { error } = await resend.emails.send({
+		from: FROM_EMAIL,
 		to: email,
 		subject: 'Reset your Talkely password',
 		html
 	})
+	
+	if (error) 
+		console.error("Error sending forgot password email:", error)
 }
 
 export const sendOldChangingEmail = async (old_email, new_email, username) => {
@@ -227,12 +228,15 @@ export const sendOldChangingEmail = async (old_email, new_email, username) => {
 		</body>
 		</html>
 	`
-	await transporter.sendMail({
-		from: `Talkely <${process.env.MAIL_USER}>`,
+	const { error } = await resend.emails.send({
+		from: FROM_EMAIL,
 		to: old_email,
 		subject: 'Your account email has been changed',
 		html
 	})
+	
+	if (error) 
+		console.error("Error sending old changing email:", error)
 }
 
 export const sendNewChangingEmail = async (old_email, new_email, username) => {
@@ -293,10 +297,12 @@ export const sendNewChangingEmail = async (old_email, new_email, username) => {
 		</body>
 		</html>
 	`
-	await transporter.sendMail({
-		from: `Talkely <${process.env.MAIL_USER}>`,
+	const { error } = await resend.emails.send({
+		from: FROM_EMAIL,
 		to: new_email,
 		subject: 'Welcome - Your email has been updated',
 		html
 	})
+	if (error) 
+		console.error("Error sending new changing email:", error)
 }
