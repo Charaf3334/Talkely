@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { BiExit, BiMessageDots, BiError, BiLoaderAlt, BiInfoCircle } from "react-icons/bi"
-import Image from 'next/image'
 import Link from 'next/link'
 import { motion } from "motion/react"
 import Footer from "./Footer"
@@ -160,7 +159,7 @@ const page = () => {
 						<motion.div
 							className="relative z-10 w-60 h-60 sm:w-[300px] sm:h-[300px] lg:w-[380px] lg:h-[380px] rounded-full bg-[#3b232a]/40 border border-white/5 shadow-2xl overflow-hidden flex items-end justify-center backdrop-blur-sm"
 							initial={{opacity: 0, scale: 0.9}} animate={{opacity: 1, scale: 1}} transition={{delay: 0.25, duration: 0.8, ease: [0.16, 1, 0.3, 1]}}>
-							<Image src={"/person1.png"} alt="" fill className="object-contain object-bottom scale-125 translate-y-4" priority />
+							<img src="/person1.png" alt="" className="absolute inset-0 w-full h-full object-contain object-bottom scale-125 translate-y-4" loading="eager" />
 						</motion.div>
 						<motion.div
 							className="absolute top-[5%] lg:top-[15%] left-[2%] sm:left-[5%] lg:left-[-10%] flex flex-col gap-1 z-20"
@@ -256,7 +255,7 @@ const page = () => {
 							transition={{duration: 5, repeat: Infinity, ease: "easeInOut"}}/>
 						<motion.div className="relative z-10 w-60 h-60 sm:w-[300px] sm:h-[300px] lg:w-[380px] lg:h-[380px] rounded-full bg-[#3b232a]/40 border border-white/5 shadow-2xl overflow-hidden flex items-end justify-center backdrop-blur-sm"
 							initial={{opacity: 0, scale: 0.9}} animate={{opacity: 1, scale: 1}} transition={{delay: 0.25, duration: 0.8, ease: [0.16, 1, 0.3, 1]}}>
-							<Image src={"/person2.png"} alt="" fill className="object-contain object-bottom scale-125 translate-y-4" priority />
+							<img src="/person2.png" alt="" className="absolute inset-0 w-full h-full object-contain object-bottom scale-125 translate-y-4" loading="eager" />
 						</motion.div>
 						<motion.div className="absolute top-[5%] lg:top-[15%] left-[2%] sm:left-[5%] lg:left-[-10%] flex flex-col gap-1 z-20"
 							initial={{opacity: 0, x: -30, y: -10}} animate={{opacity: 1, x: 0, y: [0, -8, 0]}} transition={{opacity: { delay: 0.5, duration: 0.7 }, x: { delay: 0.5, duration: 0.7, ease: [0.16, 1, 0.3, 1] }, y: { repeat: Infinity, duration: 4, ease: "easeInOut", delay: 0.5 }}}>
