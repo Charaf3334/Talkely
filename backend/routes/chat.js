@@ -5,6 +5,7 @@ import Encrypt from '../utils/encrypt.js'
 import Decrypt from '../utils/decrypt.js'
 import { cloudinary, upload } from '../utils/uploader.js'
 import { checkIsAccountVerified } from '../utils/verify.js'
+import { fileTypeFromBuffer } from 'file-type'
 
 const chatRouter = express.Router()
 
@@ -173,6 +174,9 @@ chatRouter.post('/messages/upload-image', verifyToken, upload.single('image'), a
 		const mimeTypes = ['image/jpeg', 'image/png']
 		if (!req.file)
 			return res.status(400).json({error: 'No file uploaded'})
+		const detectedType = await fileTypeFromBuffer(req.file.buffer)
+		if (!detectedType || !mimeTypes.includes(detectedType.mime))
+			return res.status(400).json({error: 'Invalid image type. Allowed: JPEG, PNG'})
 		if (!mimeTypes.includes(req.file.mimetype))
 			return res.status(400).json({error: 'Invalid image type. Allowed: JPEG, PNG'})
 		if (req.file.size > 5 * 1024 * 1024)

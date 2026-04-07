@@ -301,6 +301,18 @@ const Page = () => {
 		}
 	}, [selectedChat, conversations])
 
+	useEffect(() => {
+		if (!selectedChat || conversations.length === 0)
+			return
+		const stillExists = conversations.find(c => c.id === selectedChat)
+		if (!stillExists)
+		{
+			setSelectedChat(null)
+			setMessages([])
+			setIsOtherTyping(false)
+		}
+	}, [conversations, selectedChat])
+
 	const loadConversationDetails = async (conversationId: number) => {
 		if (!currentUser) 
 			return

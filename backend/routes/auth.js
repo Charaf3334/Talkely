@@ -9,6 +9,7 @@ import crypto from 'crypto'
 import { cloudinary, upload } from '../utils/uploader.js'
 import { checkIsAccountVerified } from '../utils/verify.js'
 import rateLimit from 'express-rate-limit'
+import { fileTypeFromBuffer } from 'file-type'
 
 const authRouter = express.Router()
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, `${process.env.HOSTNAME}:${process.env.PORT}/auth/google/callback`)
@@ -463,6 +464,9 @@ authRouter.post('/upload', verifyToken, upload.single('image'), async (req, res)
 		const mimeTypes = ['image/jpeg', 'image/png']
 		if (!req.file)
 			return res.status(400).json({error: 'No file uploaded'})
+		const detectedType = await fileTypeFromBuffer(req.file.buffer)
+		if (!detectedType || !mimeTypes.includes(detectedType.mime))
+			return res.status(400).json({error: 'Invalid image type. Allowed: JPEG, PNG'})
 		if (!mimeTypes.includes(req.file.mimetype))
 			return res.status(400).json({error: 'Invalid image type. Allowed: JPEG, PNG'})
 		if (req.file.size > (5 * 1024 * 1024))

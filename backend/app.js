@@ -6,6 +6,7 @@ import authRouter from './routes/auth.js'
 import chatRouter from './routes/chat.js'
 import http from 'http'
 import { Server } from 'socket.io'
+import { isConversationMember } from './utils/verify.js'
 
 dotenv.config()
 
@@ -29,28 +30,40 @@ app.use(cors({
 }))
 app.use(express.json())
 
+socketServer.use((socket, next) => {
+	try
+	{
+		const token = socket.handshake.auth?.token
+		if (!token || typeof(token) !== 'string')
+			return next(new Error('Authentication required'))
+		const decoded = jwt.verify(token, process.env.JWT_SECRET)
+		if (!decoded?.email)
+			return next(new Error('Invalid token payload'))
+		socket.userID = decoded.email
+		next()
+	}
+	catch (error)
+	{
+		next(new Error('Invalid or expired token'))
+	}
+})
+
 socketServer.on('connection', (socket) => {
-	console.log(`User connected: ${socket.id}`)
-	socket.on('authenticate', (token) => {
-		try 
-		{
-			const decoded = jwt.verify(token, process.env.JWT_SECRET)
-			socket.userID = decoded.email
-			connectedUsers.set(decoded.email, socket.id)
-			socket.emit('authenticated', {success: true})
-		} 
-		catch (error) 
-		{
-			socket.emit('authenticated', {success: false, error: 'Invalid token'})
-		}
-	})
-	socket.on('join_conversation', (conversationID) => {
+	connectedUsers.set(socket.userID, socket.id)
+	console.log(`User connected: ${socket.id} (${socket.userID})`)
+	socket.on('join_conversation', async (conversationID) => {
+		const allowed = await isConversationMember(socket.userID, conversationID)
+		if (!allowed)
+			return socket.emit('error', {message: 'Not authorized to join this conversation'})
 		socket.join(`conversation_${conversationID}`)
 	})
 	socket.on('leave_conversation', (conversationID) => {
 		socket.leave(`conversation_${conversationID}`)
 	})
-	socket.on('send_message', (data) => {
+	socket.on('send_message', async (data) => {
+		const allowed = await isConversationMember(socket.userID, data?.conversationId)
+		if (!allowed)
+			return socket.emit('error', {message: 'Not authorized to send messages in this conversation'})
 		socketServer.to(`conversation_${data.conversationId}`).emit('new_message', {
 			id: data.id,
 			conversationId: data.conversationId,
@@ -63,7 +76,10 @@ socketServer.on('connection', (socket) => {
 			senderSocketId: socket.id
 		})
 	})
-	socket.on('delete_message', (data) => {
+	socket.on('delete_message', async (data) => {
+		const allowed = await isConversationMember(socket.userID, data?.conversationId)
+		if (!allowed)
+			return socket.emit('error', {message: 'Not authorized to delete messages in this conversation'})
 		socket.to(`conversation_${data.conversationId}`).emit('delete_message', {
 			messageId: data.messageId,
 			conversationId: data.conversationId,
@@ -72,13 +88,16 @@ socketServer.on('connection', (socket) => {
 			lastMessageSenderId: data.lastMessageSenderId
 		})
 	})
-	socket.on('typing', (data) => {
+	socket.on('typing', async (data) => {
+		const allowed = await isConversationMember(socket.userID, data?.conversationId)
+		if (!allowed) 
+			return
 		socket.to(`conversation_${data.conversationId}`).emit('typing', {
 			conversationId: data.conversationId,
 			username: data.username
 		})
 		const key = `${socket.id}_${data.conversationId}`
-		if (typingTimers.has(key)) 
+		if (typingTimers.has(key))
 			clearTimeout(typingTimers.get(key))
 		typingTimers.set(key, setTimeout(() => {
 			socket.to(`conversation_${data.conversationId}`).emit('stop_typing', {
@@ -88,8 +107,8 @@ socketServer.on('connection', (socket) => {
 		}, 3000))
 	})
 	socket.on('stop_typing', (data) => {
-		const key = `${socket.id}_${data.conversationId}`
-		if (typingTimers.has(key)) 
+		const key = `${socket.id}_${data?.conversationId}`
+		if (typingTimers.has(key))
 		{
 			clearTimeout(typingTimers.get(key))
 			typingTimers.delete(key)
@@ -101,7 +120,7 @@ socketServer.on('connection', (socket) => {
 	socket.on('disconnect', () => {
 		for (const [key, timer] of typingTimers.entries())
 		{
-			if (key.startsWith(socket.id)) 
+			if (key.startsWith(socket.id))
 			{
 				clearTimeout(timer)
 				typingTimers.delete(key)
@@ -109,12 +128,10 @@ socketServer.on('connection', (socket) => {
 				socket.to(`conversation_${conversationId}`).emit('stop_typing', {conversationId})
 			}
 		}
-		if (socket.userID) 
-		{
-			connectedUsers.delete(socket.userID)
-		}
+		connectedUsers.delete(socket.userID)
+		console.log(`User disconnected: ${socket.id} (${socket.userID})`)
 	})
-})	
+})
 
 app.use('/auth', authRouter)
 app.use('/chat', chatRouter)
