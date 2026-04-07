@@ -15,7 +15,6 @@ const server = http.createServer(app)
 const connectedUsers = new Map()
 const typingTimers = new Map()
 const PORT = process.env.PORT
-const HOSTNAME = process.env.HOSTNAME
 const socketServer = new Server(server, {
 	cors: {
 		origin: process.env.FRONTEND_URL,
@@ -136,4 +135,4 @@ socketServer.on('connection', (socket) => {
 app.use('/auth', authRouter)
 app.use('/chat', chatRouter)
 
-server.listen(PORT, () => {console.log(`Server is listening on ${HOSTNAME}:${PORT}`)})
+server.listen(PORT, () => {console.log(`Server is listening on ${process.env.BACKEND_URL}`)})

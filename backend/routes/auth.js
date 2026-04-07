@@ -12,7 +12,7 @@ import rateLimit from 'express-rate-limit'
 import { fileTypeFromBuffer } from 'file-type'
 
 const authRouter = express.Router()
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, `${process.env.HOSTNAME}:${process.env.PORT}/auth/google/callback`)
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, `${process.env.BACKEND_URL}/auth/google/callback`)
 const jwtSecret = process.env.JWT_SECRET
 const pendingTokens = new Map()
 
@@ -648,6 +648,8 @@ authRouter.delete('/delete-account', verifyToken, async (req, res) => {
 		}
 		await client.query(`UPDATE users SET is_deleted = TRUE, username = 'deleted_user_' || id, email = 'deleted_' || id || '@deleted.invalid', password = NULL, avatar_url = NULL, google_id = NULL, otp = NULL, otp_expires = NULL, status = 'offline' WHERE id = $1`, [userID])
 		await client.query('COMMIT')
+		if (req.app.get('io'))
+			req.app.get('io').emit('refresh_conversations')
 		res.status(200).json({message: 'Account deleted successfully'})
 	}
 	catch (error)
