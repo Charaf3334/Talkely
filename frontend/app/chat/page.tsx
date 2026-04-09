@@ -255,7 +255,7 @@ const Page = () => {
 		if (!currentUser) 
 			return
 		loadConversations()
-		const interval = setInterval(loadConversations, 1000)
+		const interval = setInterval(loadConversations, 400)
 		return () => clearInterval(interval)
 	}, [currentUser])
 
@@ -702,6 +702,7 @@ const Page = () => {
 		if (!token) 
 			return
 		setClickedMessageOptions(null)
+		const isMyMessage = msg.sender_id === currentUser?.id
 		try
 		{
 			const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/messages/${msg.id}`, {
@@ -726,7 +727,7 @@ const Page = () => {
 						last_message_is_you: lastMsg ? lastMsg.sender_id === currentUser?.id : false
 					}
 				}))
-				if (socket)
+				if (socket && isMyMessage)
 				{
 					socket.emit('delete_message', {
 						messageId: msg.id,
