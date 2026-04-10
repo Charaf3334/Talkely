@@ -92,7 +92,7 @@ const page = () => {
     <>
 	{!firstPing ? 
 		<motion.div className="flex flex-col items-center justify-center gap-4 min-h-screen text-[#f1f7ed]" initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.5, ease: "easeOut"}} viewport={{once: true}}>
-			<p className="text-sm opacity-80">
+			<p className="text-xs md:text-sm opacity-80 text-center">
 				This app is hosted on a free tier, so it may take a few seconds to wake up. Thanks for your patience.
 			</p>
 			<BiLoaderAlt size={18} className='animate-spin [animation-duration:1.5s]'/>

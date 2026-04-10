@@ -28,6 +28,7 @@ app.use(cors({
 	credentials: true
 }))
 app.use(express.json())
+app.set('trust proxy', 1)
 
 socketServer.use((socket, next) => {
 	try
