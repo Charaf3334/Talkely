@@ -7,6 +7,8 @@ import chatRouter from './routes/chat.js'
 import http from 'http'
 import { Server } from 'socket.io'
 import { isConversationMember } from './utils/verify.js'
+import pool from './utils/db.js'
+import cron from 'node-cron'
 
 dotenv.config()
 
@@ -131,6 +133,18 @@ socketServer.on('connection', (socket) => {
 		connectedUsers.delete(socket.userID)
 		console.log(`User disconnected: ${socket.id} (${socket.userID})`)
 	})
+})
+
+cron.schedule('0 */6 * * *', async () => {
+	try
+	{
+		await pool.query('SELECT 1')
+		console.log(`[keep-alive] ping ok @ ${new Date().toISOString()}`)
+	}
+	catch (error)
+	{
+		console.error('[keep-alive] ping failed:', error.message)
+	}
 })
 
 app.use('/auth', authRouter)
