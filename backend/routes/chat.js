@@ -6,6 +6,7 @@ import Decrypt from '../utils/decrypt.js'
 import { cloudinary, upload } from '../utils/uploader.js'
 import { checkIsAccountVerified } from '../utils/verify.js'
 import { fileTypeFromBuffer } from 'file-type'
+import aiLimiter from '../utils/ai.limiter.js'
 
 const chatRouter = express.Router()
 let keyIndex = 0
@@ -388,7 +389,7 @@ chatRouter.delete('/messages/:messageId', verifyToken, async (req, res) => {
     }
 })
 
-chatRouter.post('/talkely-ai', async (req, res) => {
+chatRouter.post('/talkely-ai', aiLimiter, async (req, res) => {
 	try
 	{
 		if (!req.body)

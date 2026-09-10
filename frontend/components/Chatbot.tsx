@@ -5,6 +5,7 @@ import { BiSend } from "react-icons/bi"
 import { motion, AnimatePresence } from "framer-motion"
 import { toast } from 'sonner'
 import ReactMarkdown from 'react-markdown'
+import { LuX } from "react-icons/lu"
 
 interface Message 
 {
@@ -74,7 +75,8 @@ const Chatbot = ({ onClose }: Props) => {
 	const sendMessage = async () => {
 		if (!input.trim() || isThinking)
 			return
-		setMessages(prev => [...prev, {id: crypto.randomUUID(), role: "user", content: input.trim()}])
+		const id = crypto.randomUUID()
+		setMessages(prev => [...prev, {id: id, role: "user", content: input.trim()}])
 		setInput("")
 		inputRef.current?.focus()
 		try
@@ -87,9 +89,21 @@ const Chatbot = ({ onClose }: Props) => {
 				},
 				body: JSON.stringify({message: input})
 			})
+			const data = await res.json()
+			if (res.status === 429)
+			{
+				toast.error(data.error, {
+					style: {
+						background: 'red',
+						color: 'white',
+						border: 'none'
+					}
+				})
+				setMessages(prev => prev.filter(p => p.id !== id))
+				return
+			}
 			if (!res.ok)
 				throw new Error()
-			const data = await res.json()
 			setMessages(prev => [...prev, {id: crypto.randomUUID(), role: 'bot', content: data.response}])
 		}
 		catch (error)
@@ -112,12 +126,17 @@ const Chatbot = ({ onClose }: Props) => {
 		<AnimatePresence>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 z-1000 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
                 <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }} transition={{ type: "spring", damping: 25, stiffness: 300 }} onClick={(e) => e.stopPropagation()}  className="w-full max-w-lg h-[800px] max-h-[85vh] bg-[#12172b] border border-white/10 shadow-2xl cursor-default flex flex-col overflow-hidden rounded-2xl">
-                    <div className="p-6 border-b border-white/10">
-                        <h2 className="text-[#f1f7ed] text-xl font-bold">Talkely AI</h2>
-                        <p className="text-[#f1f7ed]/60 text-sm mt-1">
-                            Your artificial intelligence assistant.
-                        </p>
-                    </div>
+					<div className="p-6 border-b border-white/10 flex items-start justify-between">
+						<div>
+							<h2 className="text-[#f1f7ed] text-xl font-bold">Talkely AI</h2>
+							<p className="text-[#f1f7ed]/60 text-sm mt-1">
+								Your artificial intelligence assistant.
+							</p>
+						</div>
+						<button onClick={onClose} className="text-[#f1f7ed]/60 hover:text-[#f1f7ed] transition-colors cursor-pointer">
+							<LuX size={20} />
+						</button>
+					</div>
                     <div className="flex-1 overflow-y-auto p-4 space-y-3 scroll-smooth">
                         {messages.map((msg) => {
                             const isMine = msg.role === "user"
