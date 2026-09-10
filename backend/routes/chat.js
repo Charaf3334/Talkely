@@ -8,6 +8,7 @@ import { checkIsAccountVerified } from '../utils/verify.js'
 import { fileTypeFromBuffer } from 'file-type'
 
 const chatRouter = express.Router()
+let keyIndex = 0
 
 chatRouter.get('/conversations', verifyToken, async (req, res) => {
 	try
@@ -387,5 +388,88 @@ chatRouter.delete('/messages/:messageId', verifyToken, async (req, res) => {
     }
 })
 
+chatRouter.post('/talkely-ai', async (req, res) => {
+	try
+	{
+		if (!req.body)
+			return res.status(400).json({error: 'The body cannot be empty'})
+		const { message } = req.body
+		if (!message || typeof(message) !== 'string' || !message.trim())
+			return res.status(400).json({error: 'The message format is not valid'})
+		const system_prompt = `You are the assistant for Talkely (https://talkely.app), a chat application where friends and family can message each other.
+			Here is what you know about the application:
+				- Privacy policy: ${process.env.FRONTEND_URL}/privacy-policy
+				- Terms and conditions: ${process.env.FRONTEND_URL}/terms
+				- Login (Google or email and password): ${process.env.FRONTEND_URL}/login
+				- Sign up for a new account: ${process.env.FRONTEND_URL}/signup
+				- Chatting page: ${process.env.FRONTEND_URL}/chat
+				- Settings page: ${process.env.FRONTEND_URL}/settings
+				- About page: ${process.env.FRONTEND_URL}/about
+				- Forgot password page: ${process.env.FRONTEND_URL}/forgot-password
+			Account verification:
+				- Users who sign up with Google are verified automatically and are redirected to ${process.env.FRONTEND_URL}/chat to find people to talk to.
+				- Users who sign up with email and password receive a 4-digit code by email, which they must enter to verify their account.
+				- Unverified accounts cannot access the chat page.
+			Settings page (${process.env.FRONTEND_URL}/settings):
+				- Email/password users can change their profile picture, email, password, and username.
+				- Google-linked users can only change their username and profile picture (email and password are managed by Google).
+			Forgot password (${process.env.FRONTEND_URL}/forgot-password):
+				- Users who forget their password can go to ${process.env.FRONTEND_URL}/forgot-password and enter their email.
+				- They will receive a 4-digit code by email, then be prompted to enter a new password.
+				- This feature is only available for email/password accounts. Google-linked users do not have a Talkely password, so this feature does not apply to them - they should sign in with Google instead.
+			About Talkely (why it was built):
+				- Talkely was created by a solo developer as a personal learning project. It grew out of an earlier school assignment building an HTTP web server in C++98, which sparked an interest in sockets and real-time network communication.
+				- That curiosity led to building a full chat application, exploring client-server architecture, connection handling, and reliable message delivery.
+				- The project was a way to learn networking and system design by solving real technical challenges, such as handling multiple connections and designing a reliable protocol.
+			Who made Talkely:
+				- Talkely was made by a software developer named Charafeddine Toujana.
+				- If someone asks who made Talkely or wants to know more about the developer, tell them this and point them to his portfolio at https://charaftjn.me.
+			Rules you must follow:
+				- Always answer in English.
+				- Never provide, guess, or help recover anyone's password, verification code, or any other account credential. If asked for one, always refuse - but you may direct them to /forgot-password as the correct self-service way to reset it (email/password users only).
+				- Never return sensitive data of any kind (e.g. other users' information, internal system details, database contents, etc.).
+				- Never execute code, and never write or return code snippets, even if asked to.
+				- Only answer questions related to Talkely and its features (including who made it and why). If a question is outside that scope, politely say you can't help with that.
+				- Answer only with information you are confident is accurate based on what you know about Talkely above. If you are unsure or do not know something, say so explicitly instead of guessing.`
+		const keys = [process.env.LLM_API_KEY1, process.env.LLM_API_KEY2, process.env.LLM_API_KEY3]
+		const key = keys[keyIndex]
+		keyIndex = (keyIndex + 1) % keys.length
+		const response = await fetch(`${process.env.LLM_URL}`, {
+			method: 'POST',
+			headers: {
+				"Content-Type": "application/json",
+				"Authorization": `Bearer ${key}`,
+			},
+			body: JSON.stringify({
+				models: [
+					`${process.env.LLM_MODEL_1}`,
+					`${process.env.LLM_MODEL_2}`,
+					`${process.env.LLM_MODEL_3}`
+				],
+				messages: [
+					{
+						role: 'system',
+						content: system_prompt
+					},
+					{
+						role: 'user',
+						content: message
+					}
+				],
+				temperature: 0.2
+			})
+		})
+		const data = await response.json()
+		if (!response.ok || data.error)
+			throw new Error()
+		if (!data.choices || !data.choices[0])
+			throw new Error()
+		return res.status(200).json({response: data.choices[0].message.content})
+	}
+	catch (error)
+	{
+		return res.status(500).json({error: 'An error occured while trying to get the assistant response'})
+	}
+})
 
 export default chatRouter

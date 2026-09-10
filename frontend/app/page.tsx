@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react'
 import { BiExit, BiMessageDots, BiError, BiLoaderAlt, BiInfoCircle } from "react-icons/bi"
 import Link from 'next/link'
 import { motion } from "motion/react"
-import Footer from "./Footer"
+import Footer from "../components/Footer"
 import { useRouter } from "next/navigation"
+import { LuBotMessageSquare } from 'react-icons/lu'
+import Chatbot from '@/components/Chatbot'
 
 interface User 
 {
@@ -19,6 +21,7 @@ const page = () => {
   const router = useRouter()
   const [isVerified, setIsverified] = useState<boolean>(false)
   const [firstPing, setFirstPing] = useState<boolean>(false)
+  const [chatbotOpen, setChatbotOpen] = useState<boolean>(false)
 
   useEffect(() => {
     const checkUser = async () => {
@@ -308,7 +311,14 @@ const page = () => {
 					</div>
 				</div>
 			</div>
-		} 
+		}
+		<button onClick={() => setChatbotOpen(true)} className="absolute md:fixed bottom-25 md:bottom-30 right-6 md:right-15 z-50 flex items-center justify-center gap-2 md:px-5 md:py-3 px-3 py-2 rounded-full bg-linear-to-r from-orange-500 to-pink-400 shadow-lg shadow-[#ff007a]/30 hover:shadow-[#ff007a]/50 hover:-translate-y-1 hover:scale-102 transition-all duration-300 cursor-pointer">
+			<LuBotMessageSquare size={22} className="text-white" />
+			<span className="text-white font-medium whitespace-nowrap">Ask Talkely AI</span>
+		</button>
+		{chatbotOpen && (
+			<Chatbot onClose={() => setChatbotOpen(false)} />
+		)}
 	</>
 	}
       	<Footer />

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import "./globals.css"
-import Navbar from "./Navbar"
-import Background from "./Background"
+import Navbar from "../components/Navbar"
+import Background from "../components/Background"
 import { Toaster } from "sonner"
 import { Inter } from 'next/font/google'
 

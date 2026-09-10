@@ -22,6 +22,8 @@ const Page = () => {
   const [emailErrorMsg, setemailErrorMsg] = useState<string>("")
   const [passwordError, setPasswordError] = useState<boolean>(false)
   const [passwordErrorMsg, setpasswordErrorMsg] = useState<string>("")
+  const [agreed, setAgreed] = useState<boolean>(false)
+  const [agreedError, setAgreedError] = useState<boolean>(false)
   const {signupWithGoogle, loading} = useGoogleAuth()
   const [waiting, setWaiting] = useState<boolean>(true)
   const [notDisable, setnotDisable] = useState<boolean>(false)
@@ -104,6 +106,15 @@ const Page = () => {
 	const Email = email.trim()
 	const Password = password.trim()
 	setnotDisable(true)
+
+	if (!agreed)
+	{
+		setAgreedError(true)
+		setnotDisable(false)
+		return
+	}
+	setAgreedError(false)
+
     if (Username === '' || Email === '' || Password === '')
     {
       if (Username === '')
@@ -281,6 +292,26 @@ const Page = () => {
 								</p>
 							</div>
 						)}
+					</div>
+					<div>
+						<div className="flex items-start gap-2.5">
+							<div className="relative shrink-0 mt-0.5 cursor-pointer" onClick={() => {setAgreed(!agreed); if (!agreed) setAgreedError(false)}}>
+								<input type="checkbox" checked={agreed} onChange={() => {}} className="peer sr-only"/>
+								<div className={`w-4.5 h-4.5 rounded-md border flex items-center justify-center transition-all duration-200 ${agreed ? 'bg-linear-to-r from-orange-500 to-pink-400 border-transparent' : 'bg-white/5 border-gray-600 hover:border-gray-500'} peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500/50 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-black`}>
+									<svg className={`w-3 h-3 text-white transition-all duration-200 ${agreed ? 'scale-100 opacity-100' : 'scale-50 opacity-0'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+										<polyline points="20 6 9 17 4 12"/>
+									</svg>
+								</div>
+							</div>
+							<p className="text-gray-400 text-xs md:text-sm text-left leading-5">
+								I have read and agree to the{' '}
+								<Link href={'/terms'} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 transition-all duration-300">Terms and Conditions</Link>
+								{' '}and{' '}
+								<Link href={'/privacy-policy'} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="font-bold bg-linear-to-r from-orange-500 to-pink-400 bg-clip-text text-transparent hover:from-pink-400 hover:to-orange-500 transition-all duration-300">Privacy Policy</Link>
+								.
+							</p>
+						</div>
+						{agreedError && <p className="text-sm text-[#ff3333] font-bold mt-1">* Please agree to the Terms and Conditions to continue</p>}
 					</div>
 					<button onClick={handleSubmit} disabled={notDisable} className={`py-3 text-sm md:text-base rounded-lg ${!notDisable ? "bg-linear-to-r from-orange-500 to-pink-400 font-semibold cursor-pointer hover:from-pink-400 hover:to-orange-500" : "bg-linear-to-r from-orange-500/50 to-pink-400/50 font-semibold cursor-not-allowed hover:from-pink-400/50 hover:to-orange-500/50"}  transition-colors duration-300 ease-in`}>
 						{!notDisable ? "Sign Up" : <div className="flex items-center justify-center"><div className="md:w-6 md:h-6 w-5 h-5 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div></div>}

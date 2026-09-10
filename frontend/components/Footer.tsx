@@ -12,6 +12,10 @@ const Footer = () => {
 				<Link href={'/privacy-policy'}>
 					<span className="text-xs md:text-sm hover:text-gray-500/80 transition-all duration-300 hover:underline hover:underline-offset-1">Privacy Policy</span>
 				</Link>
+				<span>•</span>
+				<Link href={'/terms'}>
+					<span className="text-xs md:text-sm hover:text-gray-500/80 transition-all duration-300 hover:underline hover:underline-offset-1">Terms and Conditions</span>
+				</Link>
 				<span>|</span>
 				<Tooltip content="Project repository" placement="top" classNames={{base: "before:bg-zinc-800", content: "py-2 px-3 shadow-xl text-white bg-zinc-800 rounded-lg border border-zinc-700 text-xs font-medium"}}>
 					<Link href={'https://github.com/Charaf3334/Talkely'} target="_blank">
@@ -23,6 +27,10 @@ const Footer = () => {
 			<div className="hidden md:flex text-gray-500 gap-2 items-center">
 				<Link href={'/privacy-policy'}>
 					<span className="text-xs md:text-sm hover:text-gray-500/80 transition-all duration-300 hover:underline hover:underline-offset-1">Privacy Policy</span>
+				</Link>
+				<span>•</span>
+				<Link href={'/terms'}>
+					<span className="text-xs md:text-sm hover:text-gray-500/80 transition-all duration-300 hover:underline hover:underline-offset-1">Terms and Conditions</span>
 				</Link>
 				<span>|</span>
 				<Tooltip content="Project repository" placement="top" classNames={{base: "before:bg-zinc-800", content: "py-2 px-3 shadow-xl text-white bg-zinc-800 rounded-lg border border-zinc-700 text-xs font-medium"}}>
