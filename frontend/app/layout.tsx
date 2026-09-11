@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     template: "%s | Talkely",
   },
   description:
-    "Talkely is a free chat app that lets you message friends and family anytime, anywhere. No fees, no limits — just fast, simple, real-time conversations.",
+    "Talkely is a free chat app that lets you message friends and family anytime, anywhere. No fees, no limits - just fast, simple, real-time conversations.",
   keywords: [
     "free chat app",
     "chat with friends online",
@@ -45,14 +45,14 @@ export const metadata: Metadata = {
     siteName: "Talkely",
     title: "Talkely - Free Chat App to Talk with Friends & Family",
     description:
-      "Chat with your friends and family anytime, anywhere — completely free. Join Talkely and start talking in seconds.",
+      "Chat with your friends and family anytime, anywhere  completely free. Join Talkely and start talking in seconds.",
     locale: "en_US",
   },
   twitter: {
     card: "summary",
     title: "Talkely - Free Chat App to Talk with Friends & Family",
     description:
-      "Chat with your friends and family anytime, anywhere — completely free.",
+      "Chat with your friends and family anytime, anywhere - completely free.",
   },
   robots: {
     index: true,
