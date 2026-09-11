@@ -115,6 +115,7 @@ const Chatbot = ({ onClose }: Props) => {
 					border: 'none'
 				}
 			})
+			setMessages(prev => prev.filter(p => p.id !== id))
 		}
 		finally
 		{
