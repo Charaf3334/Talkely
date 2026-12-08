@@ -663,8 +663,16 @@ authRouter.delete('/delete-account', verifyToken, async (req, res) => {
 	}
 })
 
-authRouter.get('/is-awake', (req, res) => {
-	return res.status(200).json({message: 'server is awake'})
+authRouter.get('/is-awake', async (req, res) => {
+	try
+	{
+		await pool.query(`INSERT INTO heartbeat (id, last_ping) VALUES (1, NOW()) ON CONFLICT (id) DO UPDATE SET last_ping = NOW()`)
+		return res.status(200).json({message: 'server is awake', db: 'ok'})
+	}
+	catch (error)
+	{
+		return res.status(500).json({message: 'server is awake', db: 'down'})
+	}
 })
 
 export default authRouter
