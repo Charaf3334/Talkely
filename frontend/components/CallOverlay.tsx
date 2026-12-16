@@ -4,14 +4,26 @@ import { useState, useEffect, useRef } from "react"
 import { BiPhone, BiPhoneOff, BiMicrophone, BiMicrophoneOff } from "react-icons/bi"
 import type { useCall } from "@/hooks/useCall"
 
-const CallOverlay = ({call, remoteStream, muted, acceptCall, hangUp, toggleMute}: ReturnType<typeof useCall>) => {
+const CallOverlay = ({call, remoteStream, muted, micProblem, acceptCall, hangUp, toggleMute}: ReturnType<typeof useCall>) => {
 	const audioRef = useRef<HTMLAudioElement>(null)
 	const [seconds, setSeconds] = useState<number>(0)
 	const connected = call?.status === 'connected'
 
+	const [blocked, setBlocked] = useState<boolean>(false)
+
+	const play = () => {
+		audioRef.current?.play()
+			.then(() => setBlocked(false))
+			.catch(error => setBlocked(error.name === 'NotAllowedError'))
+	}
+
 	useEffect(() => {
-		if (audioRef.current)
-			audioRef.current.srcObject = remoteStream
+		setBlocked(false)
+		if (!audioRef.current)
+			return
+		audioRef.current.srcObject = remoteStream
+		if (remoteStream)
+			play()
 	}, [remoteStream])
 
 	useEffect(() => {
@@ -27,9 +39,9 @@ const CallOverlay = ({call, remoteStream, muted, acceptCall, hangUp, toggleMute}
 
 	return (
 		<>
-			<audio ref={audioRef} autoPlay/>
+			<audio ref={audioRef} autoPlay playsInline/>
 			{call && (
-				<div role="dialog" aria-label={`Audio call with ${call.username}`} className="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-sm flex items-center gap-3 p-3 bg-neutral-900 border border-white/10 rounded-2xl shadow-2xl text-[#f1f7ed]">
+				<div role="dialog" aria-label={`Audio call with ${call.username}`} className="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-sm flex flex-wrap items-center gap-3 p-3 bg-neutral-900 border border-white/10 rounded-2xl shadow-2xl text-[#f1f7ed]">
 					<div className="w-11 h-11 shrink-0 rounded-full overflow-hidden bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center font-bold">
 						{call.avatar_url ? <img src={call.avatar_url} alt="" className="w-full h-full object-cover"/> : call.username[0].toUpperCase()}
 					</div>
@@ -50,6 +62,14 @@ const CallOverlay = ({call, remoteStream, muted, acceptCall, hangUp, toggleMute}
 					<button onClick={hangUp} aria-label="End call" className="p-3 rounded-full bg-red-600 hover:bg-red-500 cursor-pointer">
 						<BiPhoneOff size={20}/>
 					</button>
+					{blocked && (
+						<button onClick={play} className="w-full py-2 rounded-xl bg-orange-500 text-sm cursor-pointer">
+							Tap to hear {call.username}
+						</button>
+					)}
+					{micProblem && !muted && (
+						<p role="alert" className="w-full text-xs text-amber-300">Your microphone isn’t picking up sound. Check which mic your browser uses and that it isn’t muted.</p>
+					)}
 				</div>
 			)}
 		</>

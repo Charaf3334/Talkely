@@ -18,7 +18,7 @@ const getIceServers = async (): Promise<RTCIceServer[]> => {
 		if (!res.ok)
 			throw new Error()
 		const data = await res.json()
-		return data.iceServers
+		return data.iceServers.map((server: RTCIceServer) => ({...server, urls: [server.urls].flat().filter(url => !url.includes(':53'))}))
 	}
 	catch (error)
 	{
@@ -34,6 +34,15 @@ export const useCall = (socket: Socket | null) => {
 	const callRef = useRef<Call | null>(null)
 	const pcRef = useRef<RTCPeerConnection | null>(null)
 	const streamRef = useRef<MediaStream | null>(null)
+	const [micProblem, setMicProblem] = useState<boolean>(false)
+	const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const monitorRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+	const stopTimeout = () => {
+		if (timeoutRef.current)
+			clearTimeout(timeoutRef.current)
+		timeoutRef.current = null
+	}
 
 	const update = (next: Call | null) => {
 		callRef.current = next
@@ -41,6 +50,11 @@ export const useCall = (socket: Socket | null) => {
 	}
 
 	const cleanup = () => {
+		stopTimeout()
+		if (monitorRef.current)
+			clearInterval(monitorRef.current)
+		monitorRef.current = null
+		setMicProblem(false)
 		pcRef.current?.close()
 		pcRef.current = null
 		streamRef.current?.getTracks().forEach(track => track.stop())
@@ -57,11 +71,43 @@ export const useCall = (socket: Socket | null) => {
 		cleanup()
 	}
 
+	const drop = (message: string) => {
+		toast.error(message)
+		hangUp()
+	}
+
+	const startTimeout = (message: string) => {
+		stopTimeout()
+		timeoutRef.current = setTimeout(() => drop(message), 20000)
+	}
+
+	const watchMic = (pc: RTCPeerConnection, track: MediaStreamTrack) => {
+		let checks = 0
+		let heard = false
+		monitorRef.current = setInterval(async () => {
+			if (pc.connectionState !== 'connected' || !track.enabled)
+				return
+			const stats = await pc.getStats()
+			if (pcRef.current !== pc)
+				return
+			stats.forEach(report => {
+				if (report.type !== 'media-source' || report.kind !== 'audio' || report.totalAudioEnergy === undefined)
+					return
+				checks++
+				if (report.totalAudioEnergy > 0.0001)
+					heard = true
+				setMicProblem(track.muted || track.readyState === 'ended' || (!heard && checks >= 4))
+			})
+		}, 2000)
+	}
+
 	const setup = async () => {
 		const current = callRef.current
-		const stream = await navigator.mediaDevices.getUserMedia({audio: true})
+		if (!current)
+			return null
+		const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}})
 		const iceServers = await getIceServers()
-		if (!current || callRef.current?.callId !== current.callId || !callRef.current)
+		if (callRef.current?.callId !== current.callId)
 		{
 			stream.getTracks().forEach(track => track.stop())
 			return null
@@ -70,26 +116,43 @@ export const useCall = (socket: Socket | null) => {
 		const pc = new RTCPeerConnection({iceServers})
 		pcRef.current = pc
 		stream.getTracks().forEach(track => pc.addTrack(track, stream))
-		pc.ontrack = (e) => setRemoteStream(e.streams[0])
+		pc.ontrack = (e) => setRemoteStream(e.streams[0] || new MediaStream([e.track]))
 		pc.onicecandidate = (e) => {
 			if (e.candidate)
 				socket?.emit('call_signal', {callId: current.callId, candidate: e.candidate})
 		}
 		pc.onconnectionstatechange = () => {
-			if (pc.connectionState === 'connected' && callRef.current)
-				update({...callRef.current, status: 'connected'})
-			if (pc.connectionState === 'failed')
+			if (pcRef.current !== pc || !callRef.current)
+				return
+			if (pc.connectionState === 'connected')
 			{
-				toast.error('Could not connect the call')
-				hangUp()
+				stopTimeout()
+				update({...callRef.current, status: 'connected'})
 			}
+			if (pc.connectionState === 'disconnected')
+			{
+				update({...callRef.current, status: 'connecting'})
+				startTimeout('Connection lost')
+			}
+			if (pc.connectionState === 'failed')
+				drop('Could not connect the call')
 		}
+		watchMic(pc, stream.getAudioTracks()[0])
+		startTimeout('Could not connect the call')
 		return pc
 	}
 
-	const fail = () => {
-		toast.error('Microphone access is needed for calls')
-		hangUp()
+	const fail = (error: unknown) => {
+		console.error('Call failed:', error)
+		const name = error instanceof DOMException ? error.name : ''
+		if (name === 'NotAllowedError')
+			drop('Allow microphone access in your browser to make calls')
+		else if (name === 'NotFoundError')
+			drop('No microphone found')
+		else if (name === 'NotReadableError')
+			drop('Your microphone is being used by another app')
+		else
+			drop('The call failed, try again')
 	}
 
 	const startCall = (conversationId: number, username: string, avatar_url: string | null) => {
@@ -125,7 +188,7 @@ export const useCall = (socket: Socket | null) => {
 		}
 		catch (error)
 		{
-			fail()
+			fail(error)
 		}
 	}
 
@@ -156,7 +219,7 @@ export const useCall = (socket: Socket | null) => {
 			}
 			catch (error)
 			{
-				fail()
+				fail(error)
 			}
 		}
 		const onSignal = async ({callId, description, candidate}: any) => {
@@ -206,5 +269,5 @@ export const useCall = (socket: Socket | null) => {
 		}
 	}, [socket])
 
-	return {call, remoteStream, muted, startCall, acceptCall, hangUp, toggleMute}
+	return {call, remoteStream, muted, micProblem, startCall, acceptCall, hangUp, toggleMute}
 }
