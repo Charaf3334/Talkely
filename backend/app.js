@@ -9,6 +9,7 @@ import { Server } from 'socket.io'
 import { isConversationMember } from './utils/verify.js'
 import pool from './utils/db.js'
 import cron from 'node-cron'
+import registerCallHandlers from './utils/calls.js'
 
 dotenv.config()
 
@@ -51,6 +52,7 @@ socketServer.use((socket, next) => {
 })
 
 socketServer.on('connection', (socket) => {
+	registerCallHandlers(socketServer, socket)
 	connectedUsers.set(socket.userID, socket.id)
 	console.log(`User connected: ${socket.id} (${socket.userID})`)
 	socket.on('join_conversation', async (conversationID) => {

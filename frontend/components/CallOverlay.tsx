@@ -1,0 +1,59 @@
+'use client'
+
+import { useState, useEffect, useRef } from "react"
+import { BiPhone, BiPhoneOff, BiMicrophone, BiMicrophoneOff } from "react-icons/bi"
+import type { useCall } from "@/hooks/useCall"
+
+const CallOverlay = ({call, remoteStream, muted, acceptCall, hangUp, toggleMute}: ReturnType<typeof useCall>) => {
+	const audioRef = useRef<HTMLAudioElement>(null)
+	const [seconds, setSeconds] = useState<number>(0)
+	const connected = call?.status === 'connected'
+
+	useEffect(() => {
+		if (audioRef.current)
+			audioRef.current.srcObject = remoteStream
+	}, [remoteStream])
+
+	useEffect(() => {
+		setSeconds(0)
+		if (!connected)
+			return
+		const interval = setInterval(() => setSeconds(s => s + 1), 1000)
+		return () => clearInterval(interval)
+	}, [connected])
+
+	const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+	const labels = {calling: 'Calling...', ringing: 'Incoming call', connecting: 'Connecting...', connected: time}
+
+	return (
+		<>
+			<audio ref={audioRef} autoPlay/>
+			{call && (
+				<div role="dialog" aria-label={`Audio call with ${call.username}`} className="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-sm flex items-center gap-3 p-3 bg-neutral-900 border border-white/10 rounded-2xl shadow-2xl text-[#f1f7ed]">
+					<div className="w-11 h-11 shrink-0 rounded-full overflow-hidden bg-linear-to-r from-orange-500 to-pink-400 flex items-center justify-center font-bold">
+						{call.avatar_url ? <img src={call.avatar_url} alt="" className="w-full h-full object-cover"/> : call.username[0].toUpperCase()}
+					</div>
+					<div className="flex-1 min-w-0">
+						<p className="font-semibold truncate">{call.username}</p>
+						<p className="text-xs text-gray-400">{labels[call.status]}</p>
+					</div>
+					{call.status === 'ringing' && (
+						<button onClick={acceptCall} aria-label="Accept call" className="p-3 rounded-full bg-green-600 hover:bg-green-500 cursor-pointer">
+							<BiPhone size={20}/>
+						</button>
+					)}
+					{connected && (
+						<button onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'} className="p-3 rounded-full bg-white/10 hover:bg-white/20 cursor-pointer">
+							{muted ? <BiMicrophoneOff size={20}/> : <BiMicrophone size={20}/>}
+						</button>
+					)}
+					<button onClick={hangUp} aria-label="End call" className="p-3 rounded-full bg-red-600 hover:bg-red-500 cursor-pointer">
+						<BiPhoneOff size={20}/>
+					</button>
+				</div>
+			)}
+		</>
+	)
+}
+
+export default CallOverlay

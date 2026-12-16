@@ -1,12 +1,14 @@
 'use client'
 
 import { useState, useEffect, useRef } from "react"
-import { BiSearch, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiArrowBack, BiSad, BiSolidTrash, BiErrorAlt, BiImage, BiX, BiEdit, BiTrash } from "react-icons/bi"
+import { BiSearch, BiPhone, BiDotsVerticalRounded, BiSend, BiMessageAltX, BiArrowBack, BiSad, BiSolidTrash, BiErrorAlt, BiImage, BiX, BiEdit, BiTrash } from "react-icons/bi"
 import { motion } from "motion/react"
 import { useRouter } from "next/navigation"
 import { useSocket } from "@/hooks/useSocket"
 import { toast } from "sonner"
 import { Tooltip } from "@nextui-org/tooltip"
+import { useCall } from "@/hooks/useCall"
+import CallOverlay from "@/components/CallOverlay"
 
 interface Message
 {
@@ -115,6 +117,7 @@ const Page = () => {
 	const router = useRouter()
 	const [tokenChecked, setTokenChecked] = useState<boolean>(false)
 	const socket = useSocket()
+	const audioCall = useCall(socket)
 	const messagesEndRef = useRef<HTMLDivElement>(null)
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const [inputSearch, setInputSearch] = useState<string>('')
@@ -762,6 +765,7 @@ const Page = () => {
 	
 	return (
 		<motion.div className='flex h-screen pt-16 overflow-hidden bg-transparent'>
+		<CallOverlay {...audioCall}/>
 		{!tokenChecked ? (
 			<div className="flex flex-1 justify-center items-center">
 				<div className="w-8 h-8 border-4 border-gray-300 border-t-orange-500 rounded-full animate-spin"></div>
@@ -891,6 +895,11 @@ const Page = () => {
 								<p className='md:text-xs text-[10px] text-gray-400'>{isOtherTyping ? 'Typing...' : isOtherDeleted ? 'Account deleted' : isOtherOnline ? 'Online' : 'Offline'}</p>
 							</div>
 						</div>
+						{!isOtherDeleted && (
+							<button onClick={() => audioCall.startCall(selectedChat, convoTitle || '', convoAvatarUrl)} disabled={!!audioCall.call} aria-label="Start audio call" className="ml-auto p-2 cursor-pointer hover:bg-white/5 rounded-lg disabled:opacity-50">
+								<BiPhone size={22} className="text-gray-400"/>
+							</button>
+						)}
 						<div className="relative">
 							<button className='p-2 cursor-pointer hover:bg-white/5 rounded-lg transition-colors duration-300' onClick={() => { setDropDown(!dropdown); setDeleteConfirm(false) }}>
 								<BiDotsVerticalRounded size={24} className='text-gray-400' />
