@@ -474,4 +474,30 @@ chatRouter.post('/talkely-ai', aiLimiter, async (req, res) => {
 	}
 })
 
+chatRouter.get('/ice-servers', verifyToken, async (req, res) => {
+	try
+	{
+		const token = req.headers.authorization?.split(' ')[1]
+		const account = await checkIsAccountVerified(token, req.user.email)
+		if (!account.status)
+			return res.status(401).json({error: account.error})
+		const response = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${process.env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				Authorization: `Bearer ${process.env.TURN_API_TOKEN}`
+			},
+			body: JSON.stringify({ttl: 86400})
+		})
+		if (!response.ok)
+			throw new Error()
+		const data = await response.json()
+		return res.status(200).json({iceServers: data.iceServers})
+	}
+	catch (error)
+	{
+		return res.status(500).json({error: 'Failed to get ICE servers'})
+	}
+})
+
 export default chatRouter

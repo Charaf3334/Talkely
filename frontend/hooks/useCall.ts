@@ -10,15 +10,21 @@ export interface Call
 	avatar_url: string | null
 }
 
-const iceServers: RTCIceServer[] = [{urls: 'stun:stun.l.google.com:19302'}]
-
-if (process.env.NEXT_PUBLIC_TURN_URL)
-{
-	iceServers.push({
-		urls: process.env.NEXT_PUBLIC_TURN_URL,
-		username: process.env.NEXT_PUBLIC_TURN_USERNAME,
-		credential: process.env.NEXT_PUBLIC_TURN_PASSWORD
-	})
+const getIceServers = async (): Promise<RTCIceServer[]> => {
+	try
+	{
+		const token = localStorage.getItem('token')
+		const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/chat/ice-servers`, {headers: {Authorization: `Bearer ${token}`}})
+		if (!res.ok)
+			throw new Error()
+		const data = await res.json()
+		return data.iceServers
+	}
+	catch (error)
+	{
+		console.error('TURN unavailable, using STUN only')
+		return [{urls: 'stun:stun.cloudflare.com:3478'}]
+	}
 }
 
 export const useCall = (socket: Socket | null) => {
@@ -54,6 +60,7 @@ export const useCall = (socket: Socket | null) => {
 	const setup = async () => {
 		const current = callRef.current
 		const stream = await navigator.mediaDevices.getUserMedia({audio: true})
+		const iceServers = await getIceServers()
 		if (!current || callRef.current?.callId !== current.callId || !callRef.current)
 		{
 			stream.getTracks().forEach(track => track.stop())
