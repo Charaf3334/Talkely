@@ -457,7 +457,8 @@ chatRouter.post('/talkely-ai', aiLimiter, async (req, res) => {
 						content: message
 					}
 				],
-				temperature: 0.2
+				temperature: 0.2,
+				max_tokens: 500
 			})
 		})
 		const data = await response.json()
@@ -469,6 +470,7 @@ chatRouter.post('/talkely-ai', aiLimiter, async (req, res) => {
 	}
 	catch (error)
 	{
+		console.log(error)
 		return res.status(500).json({error: 'An error occured while trying to get the assistant response'})
 	}
 })
