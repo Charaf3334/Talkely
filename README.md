@@ -7,6 +7,7 @@ Talkely is a web-based real-time chat application designed to demonstrate how We
 - You can create an account and log in using either your email address or your Google account.
 - You can set a profile picture and update your username, email address, and password.
 - You can chat with Talkely Ai assistant if you have any questions regarding the application.
+- You can connect with other users through live voice calls.
 - You can delete your account at any time.
 - You can reset your password if you forget it.
 - Users who have not verified their account cannot chat with others.
