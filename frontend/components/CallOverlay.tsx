@@ -3,11 +3,41 @@
 import { useState, useEffect, useRef } from "react"
 import { BiPhone, BiPhoneOff, BiMicrophone, BiMicrophoneOff } from "react-icons/bi"
 import type { useCall } from "@/hooks/useCall"
+import { unlockSounds, playCalling, playRingtone, playEnd, playMute, playUnmute } from "@/lib/sounds"
 
 const CallOverlay = ({call, remoteStream, muted, micProblem, acceptCall, hangUp, toggleMute}: ReturnType<typeof useCall>) => {
 	const audioRef = useRef<HTMLAudioElement>(null)
 	const [seconds, setSeconds] = useState<number>(0)
 	const connected = call?.status === 'connected'
+	const status = call?.status
+	const wasInCall = useRef<boolean>(false)
+
+	useEffect(() => {
+		window.addEventListener('pointerdown', unlockSounds)
+		window.addEventListener('keydown', unlockSounds)
+		return () => {
+			window.removeEventListener('pointerdown', unlockSounds)
+			window.removeEventListener('keydown', unlockSounds)
+		}
+	}, [])
+
+	useEffect(() => {
+		if (!status && wasInCall.current)
+			playEnd()
+		wasInCall.current = !!status
+		if (status === 'calling')
+			return playCalling()
+		if (status === 'ringing')
+			return playRingtone()
+	}, [status])
+
+	const handleMute = () => {
+		if (muted)
+			playUnmute()
+		else
+			playMute()
+		toggleMute()
+	}
 
 	const [blocked, setBlocked] = useState<boolean>(false)
 
@@ -55,7 +85,7 @@ const CallOverlay = ({call, remoteStream, muted, micProblem, acceptCall, hangUp,
 						</button>
 					)}
 					{connected && (
-						<button onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'} className="p-3 rounded-full bg-white/10 hover:bg-white/20 cursor-pointer">
+						<button onClick={handleMute} aria-label={muted ? 'Unmute' : 'Mute'} className="p-3 rounded-full bg-white/10 hover:bg-white/20 cursor-pointer">
 							{muted ? <BiMicrophoneOff size={20}/> : <BiMicrophone size={20}/>}
 						</button>
 					)}
